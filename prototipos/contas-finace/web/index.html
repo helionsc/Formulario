@@ -36,7 +36,7 @@
       <button type="submit" class="primary">Entrar na carteira <span aria-hidden="true">→</span></button>
       <div class="form-links"><button type="button" id="resend" class="text-button">Novo código</button><button type="button" id="changeEmail" class="text-button">Trocar e-mail</button></div>
     </form>
-    <p class="message" id="loginMessage" role="status" aria-live="polite"></p>
+    <p class="message" id="loginMessage" role="status" aria-live="polite"></p><button type="button" id="retryConnection" class="text-button" hidden>Tentar conexão novamente</button>
     <div class="test-accounts" id="testAccounts" hidden><span>Comece com uma conta fictícia</span><div><button data-email="ana@finace.test">Ana <small>R$ 18 mil aplicados</small></button><button data-email="bruno@finace.test">Bruno <small>R$ 6 mil aplicados</small></button></div><button class="text-button" id="emptyAccount">Criar uma conta de teste vazia</button></div>
     <button type="button" id="openDemo" class="secondary" hidden>Conhecer o Finace com dados de exemplo</button>
     <p class="privacy-note" id="accessPrivacy">Conheça o tratamento dos seus dados. <a href="/privacidade.html">Política de privacidade</a></p>
@@ -60,7 +60,10 @@
 </main>
 
 <section id="appContainer" hidden><iframe id="appFrame" title="Carteira de investimentos de teste" referrerpolicy="no-referrer"></iframe></section>
-<div id="loading" class="loading" role="status">Preparando sua prévia…</div>
+<div id="loading" class="loading" role="status" aria-live="polite">
+  <div class="launch-brand"><svg viewBox="0 0 267 182" width="62" height="42" aria-hidden="true"><path fill="currentColor" d="M0,160 L13,160 C32,160 46,150 61,130 L132,35 C149,11 166,0 194,0 L267,0 L267,89 L220,89 C198,89 182,98 169,116 L129,171 C123,179 117,182 106,182 L0,182 Z"/></svg><strong>Finace</strong><p>Seu patrimônio, no seu ritmo.</p></div>
+  <div class="launch-status"><span class="launch-line" aria-hidden="true"></span><span id="loadingText">Preparando seu espaço</span><button type="button" id="loadingRetry" class="text-button" hidden>Tentar novamente</button></div>
+</div>
 
 <dialog id="deleteDialog" aria-labelledby="deleteTitle"><form id="deleteForm"><span class="small-tag">CONTROLE DOS SEUS DADOS</span><h2 id="deleteTitle">Excluir sua conta?</h2><p>Seus investimentos cadastrados, histórico e versões anteriores serão apagados do serviço. Esta ação é definitiva. Os arquivos JSON que você baixou ficam sob seu controle.</p><p id="deleteScope"></p><button type="button" id="exportBeforeDelete" class="text-button">Baixar meus dados antes de excluir</button><button type="button" id="requestDeleteCode" class="secondary">Confirmar minha identidade</button><div id="deleteVerification" hidden><label for="deleteCode">Código de confirmação</label><input id="deleteCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"><small id="deleteDemoCode"></small><button type="button" id="verifyDeleteCode" class="secondary">Validar código</button></div><div id="deleteConfirmation" hidden><label for="deleteText">Digite EXCLUIR para confirmar</label><input id="deleteText" autocomplete="off"><button class="danger" type="submit">Excluir minha conta</button></div><p class="message" id="deleteMessage" role="status"></p><button type="button" id="cancelDelete" class="text-button">Manter minha conta</button></form></dialog>
 <dialog id="restoreDialog" aria-labelledby="restoreTitle"><form method="dialog"><h2 id="restoreTitle">Restaurar esta versão?</h2><p>Os dados da carteira selecionada serão substituídos. O estado atual também será preservado como uma versão anterior.</p><button value="restore" class="primary">Restaurar versão</button><button value="cancel" class="secondary" autofocus>Cancelar</button></form></dialog>

@@ -152,6 +152,7 @@ dialog.proto-modal::backdrop{background:#14213d66;backdrop-filter:blur(8px)}
 .apl-end .resg-atalho{display:inline-block;margin-top:4px;min-height:34px;padding:0 10px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
 .apl-end .resg-atalho:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
 '''
+style += (PROJECT / 'prototipos/contas-finace/interface-polish.css').read_text()
 html = html.replace('</style>', style + '</style>', 1)
 banner = '''<div class="proto-banner"><span><b>PRÉVIA LOCAL</b><br>Dados e taxas fictícios</span><div class="proto-toolbar"><button id="protoOffline" aria-pressed="false">Simular offline</button><button id="protoConta">Conta</button></div></div>'''
 html = html.replace('<body>', '<body>' + banner + '<div class="proto-identity" id="protoIdentity"></div>', 1)

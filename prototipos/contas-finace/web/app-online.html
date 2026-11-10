@@ -1178,6 +1178,12 @@ dialog.proto-modal::backdrop{background:#14213d66;backdrop-filter:blur(8px)}
 .proto-modal p{font-size:13px;line-height:1.6;color:var(--ink-2);margin:14px 0}.proto-modal h3{font-size:21px}.proto-modal button{width:100%;margin-top:10px}
 .apl-end .resg-atalho{display:inline-block;margin-top:4px;min-height:34px;padding:0 10px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
 .apl-end .resg-atalho:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+/* Refinamento aprovado: legibilidade e continuidade da área inferior. */
+:root{--ink-2:#535F73;--ink-3:#606D80}
+html[data-nivel] .hero{--ink-3:var(--hi2)}
+html[data-nivel="n2"]{--hi2:rgba(20,25,34,.72)}
+nav{padding-bottom:calc(max(env(safe-area-inset-bottom),var(--finace-safe-bottom,0px)) + 12px)!important}
+.app{padding-bottom:calc(120px + max(env(safe-area-inset-bottom),var(--finace-safe-bottom,0px)))!important}
 </style>
 
 

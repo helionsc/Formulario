@@ -1,0 +1,6 @@
+/* Refinamento aprovado: legibilidade e continuidade da área inferior. */
+:root{--ink-2:#535F73;--ink-3:#606D80}
+html[data-nivel] .hero{--ink-3:var(--hi2)}
+html[data-nivel="n2"]{--hi2:rgba(20,25,34,.72)}
+nav{padding-bottom:calc(max(env(safe-area-inset-bottom),var(--finace-safe-bottom,0px)) + 12px)!important}
+.app{padding-bottom:calc(120px + max(env(safe-area-inset-bottom),var(--finace-safe-bottom,0px)))!important}

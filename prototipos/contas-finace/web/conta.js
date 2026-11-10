@@ -53,11 +53,31 @@ function configureAccess(){
     : 'A exclusão remove sua identidade, a carteira vinculada e as versões anteriores do serviço.';
   $('previewMode').textContent=demo()?'PRÉVIA LOCAL · DADOS FICTÍCIOS':'CONTA FINACE';
 }
+let loadingDelay=null,loadingExit=null;
+function beginLoading(){
+  clearTimeout(loadingDelay);clearTimeout(loadingExit);
+  const layer=$('loading');layer.hidden=false;layer.inert=false;layer.removeAttribute('aria-hidden');layer.classList.remove('is-leaving');
+  $('loadingText').textContent='Preparando seu espaço';$('loadingRetry').hidden=true;
+  loadingDelay=setTimeout(()=>{
+    $('loadingText').textContent='A conexão está demorando um pouco. Confira sua internet.';
+    $('loadingRetry').hidden=false;
+  },8000);
+}
+function finishLoading(){
+  clearTimeout(loadingDelay);clearTimeout(loadingExit);
+  const layer=$('loading');if(layer.hidden)return;
+  layer.classList.add('is-leaving');layer.inert=true;layer.setAttribute('aria-hidden','true');
+  const delay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:180;
+  loadingExit=setTimeout(()=>{layer.hidden=true;},delay);
+}
 function screen(name){
-  for(const id of ['login','account','appContainer','loading'])$(id).hidden=id!==name;
+  for(const id of ['login','account','appContainer'])$(id).hidden=id!==name;
+  if(name==='loading'||(name==='appContainer'&&!appReady))beginLoading();else finishLoading();
   document.body.style.overflow=name==='appContainer'?'hidden':'';
   if(name!=='appContainer')window.scrollTo(0,0);
 }
+$('loadingRetry').onclick=()=>location.reload();
+$('retryConnection').onclick=()=>location.reload();
 function clearCache(prefix='finace-teste:'){
   for(const storage of [localStorage,sessionStorage]){
     for(let i=storage.length-1;i>=0;i--){const key=storage.key(i);if(key?.startsWith(prefix))storage.removeItem(key);}
@@ -67,6 +87,7 @@ function resetFrame(){
   $('appFrame').removeAttribute('src');delete $('appFrame').dataset.wallet;pendingAction=null;appReady=false;
 }
 function loginScreen(note=''){
+  $('retryConnection').hidden=true;
   resetFrame();session=null;wallet=null;challenge=null;
   $('emailForm').hidden=false;$('codeForm').hidden=true;
   $('stepLabel').textContent='01 / SUA CONTA';$('accessTitle').textContent='Entre no seu ritmo.';
@@ -221,7 +242,7 @@ $('exportBeforeDelete').onclick=()=>{$('deleteDialog').close();showApp('proto:ba
 addEventListener('message',async e=>{
   if(e.origin!==location.origin||e.source!==$('appFrame').contentWindow)return;
   if(e.data?.type==='proto:ready'){
-    appReady=true;if(pendingAction){sendFrame(pendingAction);pendingAction=null;}return;
+    appReady=true;if(!$('appContainer').hidden)finishLoading();if(pendingAction){sendFrame(pendingAction);pendingAction=null;}return;
   }
   if(e.data?.type==='proto:checkpoint-result'){
     checkpoints.get(e.data.id)?.(!!e.data.pending);checkpoints.delete(e.data.id);return;
@@ -252,10 +273,12 @@ setInterval(updateResend,1000);
 document.addEventListener('visibilitychange',verifyCurrentSession);
 addEventListener('pageshow',verifyCurrentSession);
 (async()=>{
+  beginLoading();
   try{
     config=await api('/api/config');configureAccess();await refreshSession();showApp();
   }catch(e){
     const note=e.status===401?(config.configured?'':'O login real aguarda a configuração do envio de e-mail. Nenhum código foi enviado.'):e.message;
-    loginScreen(note);
+    loginScreen(e.name==='AbortError'?'A conexão demorou para responder. Confira sua internet e tente novamente.':note);
+    $('retryConnection').hidden=e.status===401;
   }
 })();
