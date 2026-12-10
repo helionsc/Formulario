@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 from pathlib import Path
+from niveis import adicionar_niveis
 
 ROOT = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
@@ -182,6 +183,7 @@ html = html.replace('/* ========================================================
 html = html.replace('  /* mantém sempre em dia */', "  parent.postMessage({type:'proto:ready'},location.origin);\n\n  /* mantém sempre em dia */", 1)
 assert 'supabase.co' not in html and 'SB_KEY' not in html
 assert not re.search(r'fetch\([^\n]*https?:', html)
+html = adicionar_niveis(html)
 if hosted:
     html = html.replace("fetch('/api/", "fetch('/conta/api/")
     html = html.replace('<b>PRÉVIA LOCAL</b><br>Dados e taxas fictícios', '<b>FINACE</b><br>Carteira pessoal')
