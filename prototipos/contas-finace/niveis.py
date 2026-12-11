@@ -30,14 +30,14 @@ CARD = '''    <div class="sec" id="secNiveis" hidden>
 '''
 
 OPTION = '''  <label class="opt nivel-opt">
-    <span class="opt-t"><b>Mostrar níveis da carteira</b><span>Exibe os marcos do valor aplicado e o progresso até o próximo nível.</span></span>
+    <span class="opt-t"><b>Mostrar níveis da carteira</b><span>Exibe os marcos do saldo líquido e o progresso até o próximo nível.</span></span>
     <input type="checkbox" id="mostrarNiveis" checked>
   </label>
 '''
 
 DIALOG = '''<dialog class="perfil-dialog niveis-dialog" id="niveisDialog" aria-labelledby="niveisTitulo">
   <h2 id="niveisTitulo">Níveis da carteira</h2>
-  <p>Os marcos acompanham o total aplicado. Cada faixa tem uma cor.</p>
+  <p>Os marcos acompanham o saldo líquido da carteira. Cada faixa tem uma cor.</p>
   <ol id="listaNiveis" class="lista-niveis"></ol>
   <form method="dialog"><button class="cta ghost" autofocus>Concluir</button></form>
 </dialog>
@@ -73,8 +73,8 @@ STYLE = '''
 '''
 
 SCRIPT = '''
-function aplicarNivel(aplicado){
-  const centavos = Math.round(aplicado * 100);
+function aplicarNivel(saldoLiquido){
+  const centavos = Math.round(saldoLiquido * 100);
   const proximo = NIVEIS.findIndex(faixa => centavos < faixa.minimo * 100);
   const indice = proximo < 0 ? NIVEIS.length - 1 : proximo - 1;
   const faixa = NIVEIS[Math.max(0, indice)];
@@ -90,7 +90,7 @@ function aplicarNivel(aplicado){
   const marco = NIVEIS[proximo];
   $('nivelAtual').textContent = faixa.nome;
   $('nivelMeta').textContent = marco ? 'Próximo nível: ' + marco.nome + ' · ' + fmt(marco.minimo) : 'Último nível alcançado';
-  $('nivelFalta').textContent = marco ? 'Faltam ' + fmt((marco.minimo * 100 - centavos) / 100) + ' no valor aplicado' : fmt(faixa.minimo) + ' ou mais aplicados';
+  $('nivelFalta').textContent = marco ? 'Faltam ' + fmt((marco.minimo * 100 - centavos) / 100) + ' no saldo líquido' : 'Saldo líquido de ' + fmt(faixa.minimo) + ' ou mais';
   $('nivelBarra').hidden = !marco;
   $('nivelBarra').value = marco ? centavos / marco.minimo : 100;
 }
@@ -127,6 +127,7 @@ def adicionar_niveis(html):
     inicio = html.index("/* Faixas pelo total aplicado:")
     fim = html.index("function render(){", inicio)
     html = html[:inicio] + f"const NIVEIS = {json.dumps(FAIXAS, ensure_ascii=False)};\n" + SCRIPT + html[fim:]
+    html = html.replace("  aplicarNivel(T.aplic);", "  aplicarNivel(T.liq);", 1)
     html = html.replace('    <div class="sec" id="secVenc"', CARD + '    <div class="sec" id="secVenc"', 1)
     html = html.replace('  <div class="dinfo" id="dInfo">', OPTION + '  <div class="dinfo" id="dInfo">', 1)
     html = html.replace('<div class="toast" id="toast">', DIALOG + '<div class="toast" id="toast">', 1)

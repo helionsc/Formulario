@@ -337,7 +337,8 @@ class Handler(BaseHTTPRequestHandler):
                     if existing and existing["id"] != identity["id"]:
                         raise Error(409, "Este e-mail está vinculado a outra identidade. A carteira foi preservada para revisão.")
                     known = db.execute("SELECT id FROM users WHERE id=?", (identity["id"],)).fetchone()
-                    if not known:
+                    first_access = known is None
+                    if first_access:
                         wallet_id = identity["id"] if cloud else None
                         self.server.store.make_user(db, identity["email"], identity["id"], wallet_id)
                     else:
@@ -346,9 +347,10 @@ class Handler(BaseHTTPRequestHandler):
                     if cloud:
                         prefs = db.execute("SELECT prefs FROM wallets WHERE id=? AND owner=?",
                                            (identity["id"], identity["id"])).fetchone()
-                        cloud.ensure_wallet(tokens[0], json.loads(prefs["prefs"]))
+                        first_access = cloud.ensure_wallet(tokens[0], json.loads(prefs["prefs"]))
                         db.execute("DELETE FROM sessions WHERE expires <= ?", (now,))
                     result, headers = self.issue_session(db, identity["id"], now, tokens)
+                    result["first_access"] = first_access
                 db.execute("UPDATE challenges SET used=1 WHERE id=?", (challenge,))
                 return result, headers
             if not hmac.compare_digest(row["code"], self.server.store.otp_hash(challenge, code)):
@@ -365,8 +367,10 @@ class Handler(BaseHTTPRequestHandler):
                 user = db.execute("SELECT id FROM users WHERE email=?", (row["email"],)).fetchone()
                 if row["purpose"] == "delete-login" and not user:
                     raise Error(400, "Confira o e-mail e o código da conta que deseja excluir.")
+                created = user is None
                 user = user[0] if user else self.server.store.make_user(db, row["email"])
                 result, headers = self.issue_session(db, user, now, verified_deletion=row["purpose"] == "delete-login")
+                result["first_access"] = created
             db.execute("UPDATE challenges SET used=1 WHERE id=?", (challenge,))
             return result, headers
 

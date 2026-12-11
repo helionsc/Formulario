@@ -33,9 +33,12 @@ class CloudPreviewTest(unittest.TestCase):
             self.assertEqual(route.path, "/rest/v1/finace_previa_carteiras")
             filters = parse_qs(route.query)
             if method == "POST":
-                self.assertEqual(headers["Prefer"], "resolution=ignore-duplicates,return=minimal")
-                snapshots.setdefault(owner, copy.deepcopy(payload["prefs"]))
-                return None
+                self.assertEqual(headers["Prefer"], "resolution=ignore-duplicates,return=representation")
+                self.assertEqual(filters["select"], ["owner_id"])
+                if owner in snapshots:
+                    return []
+                snapshots[owner] = copy.deepcopy(payload["prefs"])
+                return [{"owner_id": owner}]
             self.assertEqual(filters["owner_id"], ["eq." + owner])
             if method == "GET":
                 return [{"prefs": copy.deepcopy(snapshots[owner])}]
@@ -46,10 +49,11 @@ class CloudPreviewTest(unittest.TestCase):
 
         def login(client, email):
             c, _ = client.request("/api/auth/request", {"email": email})
-            client.request("/api/auth/verify", {"challenge": c["challenge"], "code": "123456"})
+            verified, _ = client.request("/api/auth/verify", {"challenge": c["challenge"], "code": "123456"})
             data, _ = client.request("/api/session")
             client.csrf = data["csrf"]
             client.wallet = data["wallets"][0]["id"]
+            return verified["first_access"]
 
         with tempfile.TemporaryDirectory() as root, patch("carteira_nuvem.request_json", side_effect=rest):
             provider = SupabaseAuth("https://finace-contract-tests.supabase.co", "sb_publishable_test", auth, otp_ready=True)
@@ -61,7 +65,7 @@ class CloudPreviewTest(unittest.TestCase):
                 self.addCleanup(server.shutdown)
                 self.server = server
                 a = Client(self)
-                login(a, "ana@example.org")
+                self.assertIs(login(a, "ana@example.org"), instance == "first")
                 if instance == "first":
                     row = a.snapshot()
                     original_revision = row["prefs"]["revision"]
@@ -73,6 +77,6 @@ class CloudPreviewTest(unittest.TestCase):
                 else:
                     self.assertEqual(a.snapshot()["prefs"], row["prefs"])
                     b = Client(self)
-                    login(b, "bruno@example.org")
+                    self.assertIs(login(b, "bruno@example.org"), True)
                     self.assertEqual(b.snapshot()["prefs"]["carteira"], [])
                     b.request("/api/app/carteiras?id=eq." + a.wallet, headers={"X-Wallet": a.wallet}, status=403)

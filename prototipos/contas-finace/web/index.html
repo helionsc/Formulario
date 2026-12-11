@@ -65,6 +65,20 @@
   <div class="launch-status"><span class="launch-line" aria-hidden="true"></span><span id="loadingText">Preparando seu espaço</span><button type="button" id="loadingRetry" class="text-button" hidden>Tentar novamente</button></div>
 </div>
 
+<dialog id="tutorial" class="tutorial" aria-labelledby="tutorialTitle" aria-describedby="tutorialDescription">
+  <div class="tutorial-header">
+    <span id="tutorialStep" class="tutorial-step"></span>
+    <button id="tutorialSkip" type="button" class="text-button">Pular</button>
+  </div>
+  <div aria-live="polite">
+    <h2 id="tutorialTitle"></h2>
+    <p id="tutorialDescription"></p>
+  </div>
+  <div class="tutorial-actions">
+    <button id="tutorialBack" type="button" class="secondary">Voltar</button>
+    <button id="tutorialNext" type="button" class="primary" autofocus>Continuar</button>
+  </div>
+</dialog>
 <dialog id="deleteDialog" aria-labelledby="deleteTitle"><form id="deleteForm"><span class="small-tag">CONTROLE DOS SEUS DADOS</span><h2 id="deleteTitle">Excluir sua conta?</h2><p>Seus investimentos cadastrados, histórico e versões anteriores serão apagados do serviço. Esta ação é definitiva. Os arquivos JSON que você baixou ficam sob seu controle.</p><p id="deleteScope"></p><button type="button" id="exportBeforeDelete" class="text-button">Baixar meus dados antes de excluir</button><button type="button" id="requestDeleteCode" class="secondary">Confirmar minha identidade</button><div id="deleteVerification" hidden><label for="deleteCode">Código de confirmação</label><input id="deleteCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"><small id="deleteDemoCode"></small><button type="button" id="verifyDeleteCode" class="secondary">Validar código</button></div><div id="deleteConfirmation" hidden><label for="deleteText">Digite EXCLUIR para confirmar</label><input id="deleteText" autocomplete="off"><button class="danger" type="submit">Excluir minha conta</button></div><p class="message" id="deleteMessage" role="status"></p><button type="button" id="cancelDelete" class="text-button">Manter minha conta</button></form></dialog>
 <dialog id="restoreDialog" aria-labelledby="restoreTitle"><form method="dialog"><h2 id="restoreTitle">Restaurar esta versão?</h2><p>Os dados da carteira selecionada serão substituídos. O estado atual também será preservado como uma versão anterior.</p><button value="restore" class="primary">Restaurar versão</button><button value="cancel" class="secondary" autofocus>Cancelar</button></form></dialog>
 </body>

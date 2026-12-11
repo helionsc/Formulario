@@ -21,6 +21,7 @@ class OnlineTest(unittest.TestCase):
         auth.call.return_value = {"id": owner, "email": email}
         cloud = Mock()
         cloud.snapshot.return_value = initial_wallet()
+        cloud.ensure_wallet.side_effect = [True, False]
         # A Vercel reserva handle_request; o despacho deve usar outro nome.
         class VercelHandler(OnlineHandler):
             def handle_request(self):
@@ -47,6 +48,10 @@ class OnlineTest(unittest.TestCase):
                 status, headers, result = call("POST", verify, {"challenge": email, "code": "123456"})
                 self.assertEqual(status, 200)
                 self.assertNotIn("test-refresh", result)
+                self.assertIs(json.loads(result)["first_access"], True)
+                repeat = call("POST", verify, {"challenge": email, "code": "123456"})
+                self.assertEqual(repeat[0], 200)
+                self.assertIs(json.loads(repeat[2])["first_access"], False)
                 cookies = [v for k, v in headers if k == "Set-Cookie"]
                 self.assertEqual(len(cookies), 2)
                 self.assertTrue(all("HttpOnly" in value and "Secure" in value for value in cookies))

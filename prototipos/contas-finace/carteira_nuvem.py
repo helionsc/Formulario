@@ -62,8 +62,10 @@ class CloudWallet:
         return tokens["access"]
 
     def ensure_wallet(self, token, prefs):
-        self.call(self.wallets, token, {"on_conflict": "owner_id"},
-                  method="POST", payload={"prefs": prefs}, prefer="resolution=ignore-duplicates,return=minimal")
+        inserted = self.call(self.wallets, token, {"on_conflict": "owner_id", "select": "owner_id"},
+                             method="POST", payload={"prefs": prefs},
+                             prefer="resolution=ignore-duplicates,return=representation")
+        return bool(inserted)
 
     def snapshot(self, token, owner):
         rows = self.call(self.wallets, token, {"owner_id": "eq." + owner, "select": "prefs"})

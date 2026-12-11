@@ -196,9 +196,9 @@ class OnlineHandler(Handler):
             if body.get("purpose", "login") != "login":
                 raise Error(400, "Finalidade inválida.")
             identity = self.auth.verify_code(normalize_email(body.get("challenge")), body.get("code"), include_tokens=True)
-            self.cloud.ensure_wallet(identity["tokens"][0], initial_wallet())
+            created = self.cloud.ensure_wallet(identity["tokens"][0], initial_wallet())
             self.set_session(identity["tokens"])
-            return {"ok": True}
+            return {"ok": True, "first_access": created}
         if path == "api/auth/logout" and self.command == "POST":
             try:
                 _, token = self.get_session()

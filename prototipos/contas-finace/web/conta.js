@@ -54,6 +54,44 @@ function configureAccess(){
   $('previewMode').textContent=demo()?'PRÉVIA LOCAL · DADOS FICTÍCIOS':'CONTA FINACE';
 }
 let loadingDelay=null,loadingExit=null;
+let offerTutorial=false,tutorialStep=0;
+
+const tutorialPages=[
+  ['Comece pela carteira', 'Na aba Carteira, veja o saldo líquido estimado, os rendimentos diários e quanto falta para a próxima meta de patrimônio.'],
+  ['Cadastre uma aplicação', 'Toque em Aplicar e informe o banco, o valor, a data e a taxa do investimento. Depois, abra a aplicação para registrar aportes e resgates.'],
+  ['Acompanhe seus investimentos', 'Em Evolução, veja o histórico da carteira. Em Projeção, simule cenários futuros com as premissas que você escolher.'],
+  ['Leve seus dados com você', 'Em Dados, importe ou exporte um backup JSON. Você também pode rever este tutorial nessa aba.'],
+];
+const tutorial=$('tutorial');
+
+function renderTutorial(){
+  const [title,description]=tutorialPages[tutorialStep];
+  $('tutorialStep').textContent=`Etapa ${tutorialStep+1} de ${tutorialPages.length}`;
+  $('tutorialTitle').textContent=title;
+  $('tutorialDescription').textContent=description;
+  $('tutorialBack').hidden=tutorialStep===0;
+  $('tutorialNext').textContent=tutorialStep===tutorialPages.length-1?'Concluir':'Continuar';
+}
+
+function openTutorial(){
+  if(!session||!appReady||$('appContainer').hidden||tutorial.open)return;
+  offerTutorial=false;
+  tutorialStep=0;
+  renderTutorial();
+  tutorial.showModal();
+}
+
+$('tutorialSkip').onclick=()=>tutorial.close();
+$('tutorialBack').onclick=()=>{
+  tutorialStep--;
+  renderTutorial();
+  if(tutorialStep===0)$('tutorialNext').focus();
+};
+$('tutorialNext').onclick=()=>{
+  if(tutorialStep===tutorialPages.length-1){tutorial.close();return;}
+  tutorialStep++;
+  renderTutorial();
+};
 function beginLoading(){
   clearTimeout(loadingDelay);clearTimeout(loadingExit);
   const layer=$('loading');layer.hidden=false;layer.inert=false;layer.removeAttribute('aria-hidden');layer.classList.remove('is-leaving');
@@ -84,6 +122,8 @@ function clearCache(prefix='finace-teste:'){
   }
 }
 function resetFrame(){
+  if(tutorial.open)tutorial.close();
+  offerTutorial=false;
   $('appFrame').removeAttribute('src');delete $('appFrame').dataset.wallet;pendingAction=null;appReady=false;
 }
 function loginScreen(note=''){
@@ -188,8 +228,10 @@ $('resend').onclick=()=>action($('resend'),'loginMessage',requestCode);
 $('fillCode').onclick=()=>{$('code').value=$('shownCode').textContent;$('code').focus();};
 $('changeEmail').onclick=()=>{loginScreen();$('email').focus();};
 $('codeForm').onsubmit=e=>{e.preventDefault();action(e.submitter,'loginMessage',async()=>{
-  await api('/api/auth/verify',{method:'POST',body:{challenge,code:$('code').value}});
-  clearCache();await refreshSession();channel?.postMessage({type:'changed'});showApp();
+  const result=await api('/api/auth/verify',{method:'POST',body:{challenge,code:$('code').value}});
+  clearCache();await refreshSession();
+  offerTutorial=result.first_access===true;
+  channel?.postMessage({type:'changed'});showApp();
 });};
 document.querySelectorAll('[data-email]').forEach(button=>button.onclick=()=>action(button,'loginMessage',async()=>{
   $('email').value=button.dataset.email;await requestCode();
@@ -242,8 +284,15 @@ $('exportBeforeDelete').onclick=()=>{$('deleteDialog').close();showApp('proto:ba
 addEventListener('message',async e=>{
   if(e.origin!==location.origin||e.source!==$('appFrame').contentWindow)return;
   if(e.data?.type==='proto:ready'){
-    appReady=true;if(!$('appContainer').hidden)finishLoading();if(pendingAction){sendFrame(pendingAction);pendingAction=null;}return;
+    appReady=true;
+    if(!$('appContainer').hidden){
+      finishLoading();
+      if(offerTutorial)openTutorial();
+    }
+    if(pendingAction){sendFrame(pendingAction);pendingAction=null;}
+    return;
   }
+  if(e.data?.type==='proto:tutorial'){openTutorial();return;}
   if(e.data?.type==='proto:checkpoint-result'){
     checkpoints.get(e.data.id)?.(!!e.data.pending);checkpoints.delete(e.data.id);return;
   }

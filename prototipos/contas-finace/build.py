@@ -80,6 +80,12 @@ if not hosted:
     html = html.replace('CDI do Banco Central</span>', 'Taxas fictícias da prévia</span>')
 html = html.replace("$('dLink').onclick = async () => {\n  const url = location.origin + location.pathname + '#c=' + await idCarteira();\n  try{ await navigator.clipboard.writeText(url); toast('Link copiado — abra nele no outro aparelho'); }\n  catch(e){ prompt('Abra este link no outro aparelho:', url); }\n};", "$('dLink').onclick = () => parent.postMessage({type:'proto:account'},location.origin);")
 html = html.replace('Copiar link para outro aparelho', 'Conta e acesso em outro aparelho')
+html = html.replace(
+    '  <button class="cta ghost" id="dLink">',
+    '  <button class="cta ghost" id="dTutorial">Rever tutorial</button>\n'
+    '  <button class="cta ghost" id="dLink">',
+    1,
+)
 html = html.replace('O link da carteira permite acessar os dados em outro aparelho. Compartilhe apenas com quem pode ver sua carteira. O Face ID protege a tela deste aparelho.', 'Para usar em outro aparelho, entre na mesma conta. Para compartilhar a carteira, envie um convite em Conta. Nesta prévia, os dados ficam somente neste computador.')
 html = html.replace('<h3>Dados e backup</h3>', '<h3>Dados e backup</h3><p class="diario-intro">Importe um JSON do app anterior para testar a migração nesta conta. O arquivo original permanece no seu aparelho.</p>')
 html = html.replace(
@@ -162,6 +168,7 @@ html = html.replace('<div class="toast" id="toast"></div>', dialog + '<div class
 extension = '''
 $('protoIdentity').textContent='Conta: '+window.FINACE_PROTOTIPO.email+(window.FINACE_PROTOTIPO.role==='editor'?' · Carteira de '+window.FINACE_PROTOTIPO.owner_email:' · Sua carteira pessoal');
 $('protoConta').onclick=()=>parent.postMessage({type:'proto:account'},location.origin);
+$('dTutorial').onclick=()=>parent.postMessage({type:'proto:tutorial'},location.origin);
 $('protoOffline').onclick=async()=>{
   window.PROTO_OFFLINE=!window.PROTO_OFFLINE;const b=$('protoOffline');
   b.setAttribute('aria-pressed',String(window.PROTO_OFFLINE));b.textContent=window.PROTO_OFFLINE?'Reconectar':'Simular offline';
