@@ -6,6 +6,9 @@ import re
 import shutil
 from pathlib import Path
 from niveis import adicionar_niveis
+from navegacao import atualizar_navegacao
+from bancos import incluir_bancos
+from integrar_gastos import integrar
 
 ROOT = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
@@ -191,7 +194,11 @@ html = html.replace('  /* mantém sempre em dia */', "  parent.postMessage({type
 assert 'supabase.co' not in html and 'SB_KEY' not in html
 assert not re.search(r'fetch\([^\n]*https?:', html)
 html = adicionar_niveis(html)
+html = atualizar_navegacao(html)
+html = incluir_bancos(html)
+html = integrar(html)
 if hosted:
+    html = html.replace('Finace · carteira de teste', 'Finace · Investimentos e gastos')
     html = html.replace("fetch('/api/", "fetch('/conta/api/")
     html = html.replace('<b>PRÉVIA LOCAL</b><br>Dados e taxas fictícios', '<b>FINACE</b><br>Carteira pessoal')
     html = html.replace('<button id="protoOffline" aria-pressed="false">Simular offline</button>', '')

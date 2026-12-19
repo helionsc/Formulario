@@ -1,0 +1,71 @@
+/* Movimento no Finace. A seleção continua visível sem depender das animações. */
+:root{--deslizar:cubic-bezier(.22,.82,.28,1);--encaixe:cubic-bezier(.23,.82,.29,1.035)}
+.nav-in .nav-ind{transition:transform var(--tempo-nav,330ms) var(--encaixe) var(--volta-nav,0ms)}
+nav.tem-painel .tab.on:not(.destino){color:#515b6d;font-weight:500}
+nav .tab.destino{color:#14213d;font-weight:600}
+.em-troca .hero{overflow:clip}
+#segHist,#segFut,.g-seg,.g-spans{isolation:isolate;position:relative}
+:is(.modes,#segHist,#segFut,.g-seg,.g-spans) .mind{
+  left:0;position:absolute;pointer-events:none;transform-origin:left center;transition:none;
+  z-index:-1;box-shadow:0 1px 4px #14213d18
+}
+.g-seg .mind{border-radius:15px;background:white}
+.gs .g-seg.com-indicador button[aria-pressed=true]{background:none;box-shadow:none}
+.g-spans .mind,.chips .mind{border-radius:999px;background:var(--marca);box-shadow:none}
+.gs .g-spans.com-indicador .sel{background:none}
+html[data-nivel] :is(#segHist,#segFut).com-indicador .chip{
+  background:transparent;border-color:transparent;box-shadow:none;transform:none
+}
+.chips.com-indicador .chip::before{
+  content:"";position:absolute;top:1px;bottom:1px;border:1px solid var(--line);
+  background:white;border-radius:inherit;z-index:-2;pointer-events:none;
+  left:var(--inicio);width:var(--largura);box-sizing:border-box
+}
+@media(prefers-reduced-motion:no-preference){
+  .serie-animada{stroke-dasharray:1;animation:desenhar-serie .36s var(--deslizar)}
+  .barra-dia{animation:mostrar-dia .21s var(--deslizar) var(--espera) backwards;transform-box:fill-box;transform-origin:center bottom}
+  @keyframes desenhar-serie{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes mostrar-dia{from{opacity:.25;transform:scaleY(.75)}}
+  nav .tab.on svg{animation:none}
+  nav .tab svg{transition:scale .18s var(--deslizar)}
+  nav .tab:active svg{transform:none;scale:.91;transition-duration:75ms}
+  .view.on,.view.on.re{animation-duration:260ms;animation-timing-function:var(--deslizar)}
+  .sheet:not(.puxando){transition:transform 330ms var(--deslizar),visibility 0s}
+  .sheet:not(.puxando):not(.on){transition:transform 235ms cubic-bezier(.38,0,.72,.36),visibility 0s 235ms;pointer-events:none}
+  .scrim{transition:opacity .23s ease-out}
+  :is(#sheetDados,#sheet).on:not(.puxando){transition:transform .3s var(--deslizar) 105ms,visibility 0s}
+  .scrim.on:has(~ :is(#sheetDados,#sheet).on){transition-delay:90ms}
+  .gs button,.topbar .icon-btn,.mb-r .icon-btn,.cta,.acoes button,.diario-row,.grp-row,.modes button,.g-bancos button{
+    transition:scale 210ms var(--encaixe),opacity 160ms,color 155ms,background-color 155ms;
+    touch-action:manipulation
+  }
+  .gs button:active,.cta:active,.topbar .icon-btn:active,.mb-r .icon-btn:active,.acoes button:active,.modes button:active{
+    opacity:.88;scale:.958;transform:none;transition-duration:75ms
+  }
+  .gs :is(.g-health,.g-item,.g-grande):active,.diario-row:active,.grp-row:active{scale:.985;transition-duration:80ms}
+  .gs .g-item>svg,.g-health .g-principal>svg{transition:translate .19s var(--deslizar)}
+  .gs .g-item:active>svg,.g-health:active .g-principal>svg{translate:2px 0}
+  .gs .g-spans button,.chips.com-indicador .chip{transition:color .16s linear}
+  #gModal[open]{animation:none}
+  @supports (transition-behavior:allow-discrete){
+    #gModal{
+      opacity:0;transform:translateY(32px);
+      transition:transform .17s ease-in,opacity .16s,display .18s allow-discrete,overlay .18s allow-discrete
+    }
+    #gModal[open]{
+      opacity:1;transform:translateY(0);
+      transition:transform .28s var(--deslizar),opacity .16s
+    }
+    #gModal::backdrop{transition:opacity .2s,display .2s allow-discrete,overlay .2s allow-discrete;opacity:0}
+    #gModal[open]::backdrop{opacity:1}
+    @starting-style{
+      #gModal[open]{opacity:0;transform:translateY(38px)}
+      #gModal[open]::backdrop{opacity:0}
+    }
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after,dialog::backdrop{
+    animation:none!important;transition:none!important
+  }
+}

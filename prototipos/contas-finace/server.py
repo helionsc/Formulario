@@ -47,10 +47,13 @@ def email_value(raw):
 
 
 def valid_prefs(prefs):
+    from validar_gastos import validar_gastos
     if not isinstance(prefs, dict) or prefs.get("snapshot") != 2:
         raise Error(400, "Formato de carteira inválido.")
     try:
         uuid.UUID(prefs["revision"])
+        if "gastos" in prefs:
+            validar_gastos(prefs["gastos"])
         positions = prefs["carteira"]
         if not isinstance(positions, list) or len(positions) > 10000:
             raise ValueError()
@@ -104,9 +107,9 @@ def valid_prefs(prefs):
         if not math.isfinite(ipca) or not 0 <= ipca <= 50 or (selic is not None and (not math.isfinite(float(selic)) or not 0 <= float(selic) <= 60)):
             raise ValueError()
     except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
-        raise Error(400, "Confira aplicações, histórico e premissas do backup.")
+        raise Error(400, "Confira aplicações, gastos, histórico e premissas do backup.")
     # Não deixa campos administrativos ou de outra conta entrarem no snapshot.
-    return {key: prefs[key] for key in ["snapshot", "revision", "carteira", "diario", "oculto", "antecipa", "premissas", "extras"] if key in prefs}
+    return {key: prefs[key] for key in ["snapshot", "revision", "carteira", "diario", "oculto", "antecipa", "premissas", "extras", "gastos"] if key in prefs}
 
 
 class Store:

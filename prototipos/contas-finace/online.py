@@ -269,6 +269,9 @@ class OnlineHandler(Handler):
         if self.command != "GET" or path not in FILES:
             raise Error(404, "Página não encontrada.")
         file = ROOT / "web" / FILES[path]
+        # A versão antiga do aplicativo e páginas já abertas continuam na carteira anterior.
+        if path == "app.html" and query.get("interface") != ["gastos"]:
+            file = ROOT / "web" / "app-anterior.html"
         if path == "favicon.svg" and not file.is_file():
             file = ROOT.parent.parent / "favicon.svg"
         content_type = mimetypes.guess_type(file.name)[0] or "application/octet-stream"

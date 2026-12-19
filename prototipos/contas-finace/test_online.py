@@ -60,6 +60,16 @@ class OnlineTest(unittest.TestCase):
                     jar.load(value)
                 cookie = "; ".join(f"{item.key}={item.coded_value}" for item in jar.values())
                 self.assertEqual(call("GET", "/conta/api/session", Cookie=cookie)[0], 200)
+                app = "/conta/app.html?wallet=" + owner
+                self.assertEqual(call("GET", app + "&interface=gastos", Cookie=cookie)[0], 200)
+                self.assertEqual(call("GET", "/conta/app.html?wallet=outra&interface=gastos", Cookie=cookie)[0], 403)
+                for interface, nova in [("", False), ("&interface=gastos", True)]:
+                    status, headers, html = call("GET", app + interface, Cookie=cookie)
+                    self.assertEqual(status, 200)
+                    self.assertEqual('id="v-gastos"' in html, nova)
+                    self.assertNotIn("/*__PROTOTYPE_BOOT__*/null", html)
+                    self.assertNotIn("finace:previa-gastos", html)
+                    self.assertIn("sha256-", dict(headers)["Content-Security-Policy"])
                 route = "/conta/api/app/carteiras?id=eq." + owner
                 self.assertEqual(call("GET", route, Cookie=cookie, **{"X-Wallet": "outra"})[0], 403)
                 self.assertEqual(call("GET", route, Cookie=cookie, **{"X-Wallet": owner})[0], 200)

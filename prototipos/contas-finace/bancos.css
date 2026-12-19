@@ -1,0 +1,58 @@
+/* Monogramas próprios do Finace, com fundo suave. */
+.marca-banco{
+  width:36px;aspect-ratio:1;flex:none;display:grid;place-items:center;
+  background-size:contain;background-repeat:no-repeat;background-position:center;
+}
+.marca-banco.iniciais{
+  border-radius:32%;background:#e1e8f4;color:#304466;font-size:13px;font-weight:700;text-shadow:none;
+}
+.grp-row .av .marca-banco{width:100%}
+.grp-row .qtd{right:-6px;bottom:-6px}
+.grp-row .mid b{line-height:1.25}
+.grp-row .mid span{margin-top:3px;color:var(--ink-2)}
+.grp-row .grp-bar{bottom:9px;height:3px;background:#eff2f7}
+.grp-row .grp-bar i{opacity:1}
+#legHist .marca-banco{width:25px;font-size:10px}
+#legHist .lg{min-height:30px;gap:7px}
+#legHist .lg i{border-radius:50%}
+#legHist .lg .nm{min-width:0}
+
+/* A legenda mantém o valor alinhado mesmo com nomes de tamanhos diferentes. */
+#secAlloc .alloc{
+  grid-template-columns:clamp(126px,35vw,158px) minmax(0,1fr);
+  padding:15px 12px;gap:10px;
+}
+.alloc .donut-c,.alloc #donut{width:100%;height:auto;aspect-ratio:1}
+.alloc .donut-c{container-type:inline-size}
+.alloc .donut-c b{gap:4px;padding:0}
+.alloc .dc-k{font-weight:500;max-width:70%;letter-spacing:0}
+.alloc .dc-v{
+  font-size:12px!important;
+  font-size:min(15px,calc(113cqw / var(--digitos)))!important;
+  letter-spacing:-.045em;line-height:1.2;
+}
+.alloc .dc-s{font-size:11px;font-weight:600;color:var(--ink)}
+.alloc .dc-s:empty{display:none}
+#allocLegend .lg{
+  gap:6px;min-height:46px;border-radius:14px;padding:6px;
+  font-variant-numeric:tabular-nums;transition:background-color .18s;
+}
+#allocLegend .lg i{width:8px;height:8px;border-radius:50%}
+#allocLegend .lg .nm{font-weight:550;overflow-wrap:anywhere;word-break:normal}
+#allocLegend .lg em{font-size:11px;margin-top:2px}
+#allocLegend .lg.on{background:#eef2f8}
+#allocLegend .lg:focus-visible{outline:2px solid #47648e;outline-offset:-2px}
+@media(max-width:369px){
+  #secAlloc .alloc{grid-template-columns:1fr;gap:8px}
+  .alloc .donut-c{width:145px;justify-self:center}
+  #allocLegend{width:100%}
+  #allocLegend .lg{padding:6px 10px}
+  .grp-row{gap:8px;padding-inline:10px}
+  .grp-row .grp-bar{left:54px;right:34px}
+  .grp-row .mid span{font-size:10px}
+  #legHist .lg{gap:4px}
+  #legHist .lg .pc{font-size:11px;margin-right:0!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .alloc .fatia{animation:none;stroke-dashoffset:0}
+}

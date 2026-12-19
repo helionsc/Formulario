@@ -48,6 +48,34 @@ try{
     const a=setup();a.run('confirmarImportacao=async()=>true;');a.ctx.file=file({carteira:[pos(idB,'Itaú Unibanco',8000)]});await a.run('importar(file)');
     assert.equal(a.run('carteira[0].id'),idB);assert.equal(JSON.parse(a.storage.get('carteira-recuperacao-v2')).carteira[0].id,idA);
   });
+  await test('Backup anterior preserva os gastos e cópia nova recupera a renda',async()=>{
+    const a=setup();
+    a.run("confirmarImportacao=async()=>true; GASTOS.meses['2026-10']={renda:500000,outros:100,faturas:{}};");
+    a.ctx.file=file({carteira:[]});
+    await a.run('importar(file)');
+    assert.equal(a.run("estadoLocal().gastos.meses['2026-10'].renda"),500000);
+    a.run("GASTOS.meses['2026-10'].renda=0;");
+    a.ctx.file=file(JSON.parse(a.storage.get('carteira-recuperacao-v2')));
+    await a.run('importar(file)');
+    assert.equal(a.run("GASTOS.meses['2026-10'].renda"),500000);
+  });
+  await test('Gastos inválidos são recusados antes de substituir investimentos',async()=>{
+    const a=setup(),antes=a.run('JSON.stringify(estadoLocal())');
+    a.run("confirmarImportacao=async()=>true;");
+    a.ctx.file=file({carteira:[],gastos:{cartoes:[],fixos:[],meses:{'2026-10':{renda:0,outros:-100,faturas:{}}}}});
+    await a.run('importar(file)');
+    assert.equal(a.run('JSON.stringify(estadoLocal())'),antes);
+  });
+  await test('A carteira anterior permanece em aplicativos sem suporte a Gastos',()=>{
+    const js=fs.readFileSync(path.join(root,'web/conta.js'),'utf8');
+    const logica=js.slice(js.indexOf('const appApple='),js.indexOf('const tutorialPages='));
+    const usaGastos=(window,userAgent='')=>vm.runInNewContext(logica+'mostrarGastos',{window,navigator:{userAgent}});
+    const ios={webkit:{messageHandlers:{finaceExport:{}}}};
+    assert.equal(usaGastos(ios),false);
+    assert.equal(usaGastos({...ios,finaceGastosIOS:true}),true);
+    assert.equal(usaGastos({}),true);
+    assert.equal(usaGastos({},'Android; wv)'),false);
+  });
   await test('Cache de contas e carteiras diferentes usa espaços separados',()=>{
     const script=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)][0][1];
     const map=new Map();
@@ -75,7 +103,12 @@ try{
       const left=published.indexOf(from),right=published.indexOf(to,left);
       const candidateLeft=html.indexOf(from),candidateRight=html.indexOf(to,candidateLeft);
       assert.ok(left>=0&&right>left&&candidateLeft>=0&&candidateRight>candidateLeft);
-      assert.equal(html.slice(candidateLeft,candidateRight),published.slice(left,right));
+      // O detalhe do dia passou a usar o mesmo ícone da lista de aplicações.
+      const referencia = published.slice(left,right).replace(
+        '<span class="diario-av" style="background:${cor(b.banco)}">${esc(sigla(b.banco))}</span>',
+        '${marcaBanco(b.banco)}'
+      );
+      assert.equal(html.slice(candidateLeft,candidateRight),referencia);
     }
   });
   console.log(`\n130 verificações anteriores + ${count} verificações novas do app passaram na cópia do protótipo.`);

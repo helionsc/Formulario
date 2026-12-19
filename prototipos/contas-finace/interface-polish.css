@@ -2,5 +2,101 @@
 :root{--ink-2:#535F73;--ink-3:#606D80}
 html[data-nivel] .hero{--ink-3:var(--hi2)}
 html[data-nivel="n2"]{--hi2:rgba(20,25,34,.72)}
-nav{padding-bottom:calc(max(env(safe-area-inset-bottom),var(--finace-safe-bottom,0px)) + 12px)!important}
-.app{padding-bottom:calc(120px + max(env(safe-area-inset-bottom),var(--finace-safe-bottom,0px)))!important}
+:root{
+  --base-segura:max(env(safe-area-inset-bottom,0px),var(--finace-safe-bottom,0px));
+  --movimento-menu:cubic-bezier(.2,.78,.24,1);
+}
+.app{padding-bottom:calc(102px + var(--base-segura))!important}
+.toast{bottom:calc(88px + var(--base-segura))!important}
+
+/* A região transparente ao lado da barra deixa os cartões receberem toques. */
+nav{
+  position:fixed;inset:auto 0 0;z-index:40;
+  display:flex;justify-content:center;pointer-events:none;
+  padding:0 max(10px,3vw,env(safe-area-inset-right),env(safe-area-inset-left)) calc(10px + var(--base-segura));
+}
+.nav-in{
+  position:relative;pointer-events:auto;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  width:min(100%,496px);padding:5px;border-radius:999px;
+  border:1px solid #ffffffdf;
+  background:linear-gradient(160deg,rgba(255,255,255,.44),rgba(255,255,255,.02) 46%),rgba(255,255,255,.54);
+  -webkit-backdrop-filter:blur(12px) saturate(145%);
+  backdrop-filter:blur(12px) saturate(145%);
+  box-shadow:inset 0 1px 1px #fff,inset 0 -2px 5px #ffffffad,0 5px 24px #172b4726,0 1px 4px #172b470d;
+  transition:width .34s var(--movimento-menu);
+}
+.nav-ind{
+  position:absolute;grid-area:1 / 1 / 2 / 2;inset:0;pointer-events:none;border-radius:999px;
+  background:#E0E8F3;box-shadow:inset 0 1px 1px #fff9;
+  transition:transform .32s var(--movimento-menu);
+}
+nav .tab{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:54px;min-width:0;padding:0;border:0;border-radius:999px;
+  background:transparent;color:#515B6D;cursor:pointer;
+  font-size:clamp(10px,2.8vw,11.5px);font-weight:500;line-height:14px;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  transition:height .31s var(--movimento-menu),color .19s;
+}
+nav .tab.on{color:#14213D;font-weight:600}
+nav .tab svg{
+  display:block;width:22px;height:22px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;
+  transition:transform .18s;
+}
+nav .tab .add{display:block}
+.tab-label{
+  height:14px;margin-top:3px;white-space:nowrap;overflow:hidden;
+  text-shadow:0 0 4px #ffffffb3;
+  transition:opacity .18s,height .31s var(--movimento-menu),margin .31s var(--movimento-menu);
+}
+nav.compacta .nav-in{width:min(100%,262px)}
+nav.compacta .tab{height:44px}
+nav.compacta .tab-label{height:0;margin-top:0;opacity:0}
+nav .tab:active svg{transform:scale(.92)}
+nav .tab:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+@media (prefers-reduced-motion:no-preference){
+  nav .tab.on svg{animation:selecionar-aba .34s var(--movimento-menu)}
+  .view.on,.view.on.re{animation-duration:.3s;animation-timing-function:var(--movimento-menu)}
+}
+@keyframes selecionar-aba{
+  0%{transform:scale(.9)}
+  55%{transform:scale(1.08)}
+  100%{transform:scale(1)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .nav-in{background:#fafbfd}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .nav-in{background:#fff;border-color:#9099a8;-webkit-backdrop-filter:none;backdrop-filter:none}
+  nav .tab:not(.on){color:#1b2434}
+  .nav-ind{outline:1px solid #7a8598}
+}
+
+/* Mesmo peso de traço e acabamento nos atalhos da carteira. */
+html[data-nivel] .hero .acoes svg{width:22px;height:22px;stroke-width:1.75}
+html[data-nivel] .hero .acoes span{
+  background-image:linear-gradient(155deg,#ffffff0f,transparent 65%);
+  box-shadow:0 2px 6px #101c3010;
+}
+.hero .balance,.hero .resumo .rl{box-shadow:inset 0 1px 1px #ffffff0c}
+.hero .balance .deltas{gap:0 10px!important}
+.hero #pillDay + #totRet::before{content:none}
+.sec .card,.grp{
+  border:1px solid #ffffffdc;
+  box-shadow:0 4px 16px #1b2a4410,0 1px 3px #1b2a4406;
+}
+
+/* Períodos e modos dos gráficos alinhados às bordas do cartão. */
+#segHist,#segFut{gap:5px;margin:0 0 9px;padding:0}
+#segHist .chip,#segFut .chip{
+  flex:1 0 auto;text-align:center;padding:10px 4px;
+  font-size:clamp(11px,3.1vw,12.5px);white-space:nowrap;
+}
+.modes{border-radius:19px;gap:2px}
+.modes button{
+  min-width:max-content;border-radius:16px;padding:10px 4px;
+  font-size:clamp(11px,3vw,12px);
+}
+.modes .mind{border-radius:16px}

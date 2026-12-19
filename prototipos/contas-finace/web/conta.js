@@ -56,10 +56,16 @@ function configureAccess(){
 let loadingDelay=null,loadingExit=null;
 let offerTutorial=false,tutorialStep=0;
 
+// O app iOS habilita a nova interface a partir da versão que inclui Gastos.
+// O navegador comum (incluindo Safari) usa a carteira web atualizada.
+const appApple=!!window.webkit?.messageHandlers?.finaceExport;
+const appAndroid=/; wv\)/.test(navigator.userAgent);
+const mostrarGastos=(!appApple&&!appAndroid)||window.finaceGastosIOS===true;
 const tutorialPages=[
   ['Comece pela carteira', 'Na aba Carteira, veja o saldo líquido estimado, os rendimentos diários e quanto falta para a próxima meta de patrimônio.'],
   ['Cadastre uma aplicação', 'Toque em Aplicar e informe o banco, o valor, a data e a taxa do investimento. Depois, abra a aplicação para registrar aportes e resgates.'],
   ['Acompanhe seus investimentos', 'Em Evolução, veja o histórico da carteira. Em Projeção, simule cenários futuros com as premissas que você escolher.'],
+  ...(mostrarGastos?[['Veja quanto sobrou', 'Em Gastos, informe a renda, cadastre os cartões e registre as faturas fechadas. Vincule os fixos à fatura para contá-los uma única vez.']]:[]),
   ['Leve seus dados com você', 'Em Dados, importe ou exporte um backup JSON. Você também pode rever este tutorial nessa aba.'],
 ];
 const tutorial=$('tutorial');
@@ -163,7 +169,7 @@ function showApp(command){
   screen('appContainer');
   if($('appFrame').dataset.wallet!==wallet){
     pendingAction=command||null;appReady=false;$('appFrame').dataset.wallet=wallet;
-    $('appFrame').src='/app.html?wallet='+encodeURIComponent(wallet);
+    $('appFrame').src='/app.html?wallet='+encodeURIComponent(wallet)+(mostrarGastos?'&interface=gastos':'');
   }else if(command){if(appReady)sendFrame(command);else pendingAction=command;}
 }
 function row(title,detail,label,click,{selected=false,remove=false}={}){

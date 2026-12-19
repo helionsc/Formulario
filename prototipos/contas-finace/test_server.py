@@ -75,6 +75,29 @@ class PrototypeTests(unittest.TestCase):
         self.a.login("ana@finace.test")
         self.b.login("bruno@finace.test")
 
+    def test_gastos_isolados_e_validados(self):
+        self.pair()
+        r = self.a.snapshot()
+        anterior = r["prefs"]["revision"]
+        url = "/api/app/carteiras?id=eq." + self.a.wallet + "&prefs->>revision=eq." + anterior
+        cartao, mes = uid(), "2026-12"
+        r["prefs"]["revision"] = uid()
+        gastos = r["prefs"]["gastos"] = {
+            "cartoes": [{"id": cartao, "nome": "Teste", "banco": "Banco", "taxa": 2.2, "inicio": mes}],
+            "fixos": [{"id": uid(), "nome": "Água", "valor": 10000, "cartao": cartao, "inicio": mes}],
+            "meses": {mes: {"renda": 500000, "outros": 0, "faturas": {
+                cartao: {"valor": 100000, "taxa": 2.2, "dolar": 5}
+            }}}
+        }
+        for campo, invalido in [("valor", -1), ("valor", True), ("valor", 0.03), ("cartao", uid()), ("inicio", "2026-99")]:
+            ruim = copy.deepcopy(r)
+            ruim["prefs"]["gastos"]["fixos"][0][campo] = invalido
+            self.a.request(url, ruim, "PATCH", status=400)
+        self.a.request(url, r, "PATCH")
+        self.assertEqual(self.a.snapshot()["prefs"]["gastos"], gastos)
+        self.assertNotIn("gastos", self.b.snapshot()["prefs"])
+        self.assertEqual(self.a.request(url, r, "PATCH")[0], [])
+
     def test_01_no_access_without_login(self):
         self.a.request("/api/session", status=401)
         self.a.request("/app.html?wallet=" + uid(), status=401)
