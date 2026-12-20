@@ -96,6 +96,45 @@ try{
     M.aplicarRenda(base,'2027-04',500000,'parar');
     assert.equal(renda('2027-05'),null);
   });
+  await test('Cartões de novembro reaparecem zerados até abril sem criar faturas ou meses fictícios',()=>{
+    const M=setup().run('FinaceGastos'),base=M.vazio();
+    for(const id of [idA,idB])base.cartoes.push({id,inicio:'2026-11',taxa:2});
+    M.registro(base,'2026-11').faturas[idA]={valor:100000,taxa:2,dolar:5};
+    assert.equal(M.resumo(base,'2026-10').cartoes.length,0);
+    for(const mes of ['2026-12','2027-01','2027-02','2027-03','2027-04']){
+      const a=M.resumo(base,mes);
+      assert.equal(a.cartoes.length,2);
+      assert.ok(a.cartoes.every(c=>c.valorFatura===0&&c.fatura===null&&c.taxa===2));
+      assert.equal(a.pendentes,2);
+      assert.equal(a.pts,0);
+      assert.equal(a.total,0);
+    }
+    assert.deepEqual(Object.keys(base.meses),['2026-11']);
+    M.registro(base,'2027-02').faturas[idA]={valor:0,taxa:2,dolar:null};
+    assert.equal(M.resumo(base,'2027-02').pendentes,1);
+    assert.throws(()=>M.encerrarCartao(base,idA,'2027-01'),/fatura salva/);
+    M.encerrarCartao(base,idA,'2027-02');
+    assert.equal(M.resumo(base,'2026-11').faturado,100000);
+    assert.equal(M.resumo(base,'2027-02').cartoes.length,2);
+    assert.equal(M.resumo(base,'2027-03').cartoes.length,1);
+    assert.equal(M.resumo(base,'2027-04').cartoes[0].id,idB);
+  });
+  await test('Encerramento mantém o histórico e transfere fixos futuros sem duplicar nem perder reajustes',()=>{
+    const a=setup(),M=a.run('FinaceGastos'),base=M.vazio(),uuid=a.run('novoId');
+    base.cartoes.push({id:idA,inicio:'2026-11',nome:'Unique',banco:'Santander',taxa:2});
+    base.fixos.push({id:idB,cartao:idA,nome:'Água',inicio:'2026-11',fim:'2027-03',valor:10000},
+      {id:uuid(),cartao:idA,nome:'Água',inicio:'2027-04',valor:12000});
+    M.registro(base,'2027-01').faturas[idA]={valor:20000,taxa:2,dolar:5};
+    M.registro(base,'2027-03').pausados=[idA];
+    M.encerrarCartao(base,idA,'2027-01',uuid);
+    assert.equal(M.resumo(base,'2027-01').cartoes[0].fixo,10000);
+    assert.equal(M.resumo(base,'2027-01').total,20000);
+    assert.equal(M.resumo(base,'2027-02').fora,10000);
+    assert.equal(M.resumo(base,'2027-03').total,10000);
+    assert.equal(M.resumo(base,'2027-04').total,12000);
+    assert.equal(base.meses['2027-03'].pausados,undefined);
+    a.run('validarGastos')(base);
+  });
   await test('Pausa do cartão vale por um mês, sem duplicar ou perder o fixo',()=>{
     const M=setup().run('FinaceGastos'),base=M.vazio();
     base.cartoes.push({id:idA,inicio:'2026-11'});

@@ -33,7 +33,7 @@ const gastos=(()=>{
   const dicaPontos=c=>!c.fatura?'Informar fatura':c.pontos==null?'Falta cotação':!c.fatura.taxa?'Sem pontos':'≈ '+num(c.pontos)+' pts';
   const totalPts=a=>a.pendentes===a.cartoes.length?'—':a.semCambio&&a.semCambio===a.cartoes.length-a.pendentes?'Falta cotação':'≈ '+num(a.pts)+' pts'+(a.semCambio?' parciais':'');
   const resumoCartao=(c,acao)=>btn(acao,`${marcaBanco(c.banco)}<span class="g-esq"><b>${esc(label(c))}</b><small>${esc(c.nome)} · ${num(c.fatura?.taxa??c.taxa)} pts/US$</small></span>
-      <span class="g-dir"><b class="money">${din(c.fatura?.valor)}</b><small class="${c.fatura?'hideable':'g-pendente'}">${dicaPontos(c)}</small></span>${proximo}`,'g-item');
+      <span class="g-dir"><b class="money">${din(c.valorFatura)}</b><small class="${c.fatura?'hideable':'g-pendente'}">${dicaPontos(c)}</small></span>${proximo}`,'g-item');
   function salvarAlteracao(texto){
     modal.close();
     atualizar();
@@ -84,7 +84,7 @@ const gastos=(()=>{
       <span class="g-esq"><b>Saúde financeira</b><small>Média geral${media.n?' · '+duracao(media):''}</small></span>
       <span class="g-dir hideable" style="color:${corNivel(s)}"><strong>${perc(s?.pct)}</strong><small>${nivel(s)}</small></span>${proximo}`;
     return `${btn('saude','<span class="g-principal">'+health+'</span>'+ultimoMes(media),'g-bloco g-health')}
-      ${cab('Cartões de crédito','cartao','Cartão')}
+      ${cab('Cartões de crédito','cartao','Novo cartão')}
       <div class="g-bloco">${a.cartoes.length?a.cartoes.map(c=>resumoCartao(c,'fatura:'+c.id)).join('')+
       `<div class="g-total"><span>${a.pendentes?'Fechadas ('+(a.cartoes.length-a.pendentes)+'/'+a.cartoes.length+')':'Total das faturas'}</span><span class="hideable">${ico('estrela',13)} ${totalPts(a)}</span><b class="money">${din(a.faturado)}</b></div>`:
       `<div class="g-vazio">${ico('cartao',32)}<b>Nenhum cartão neste mês</b>${nota('Cadastre um cartão para registrar a fatura fechada e estimar seus pontos.')}${btn('cartao','Adicionar cartão','cta')}</div>`}</div>
@@ -241,9 +241,9 @@ const gastos=(()=>{
       campo('gNome','Nome ou apelido',c?.nome,'Ex. Unique',false,'type="text" inputmode="text" autocapitalize="words"')+
       campo('gTaxa','Pontos por dólar (US$)',c?num(c.taxa):'','0')+
       nota(c?'A taxa padrão vale para novas faturas. Cada fatura fechada mantém sua própria pontuação.':'Use apenas um apelido, sem números do cartão. Use zero se o cartão não pontua. O cadastro começa em '+titulo(mes).toLowerCase()+'.')+
-      nota('O cartão aparece todo mês. Cada fatura é lançada separadamente.')+
+      nota(c?.fim?'Último mês do cartão: '+titulo(c.fim)+'.':'O cartão aparece automaticamente nos próximos meses, sempre com a fatura zerada para preencher.')+
       (c?btn('pausar:'+id,'Pular só este mês','g-link g-centro')+
-        btn('arquivar:'+id,'Retirar cartão a partir deste mês','g-remover'):''),
+        opcaoEncerrar(c):''),
       c?'Salvar cartão':'Cadastrar cartão',()=>{
         const banco=texto('gBanco'),nome=texto('gNome'),taxa=numero('gTaxa',4,true)||0;
         if(!banco||!nome)throw Error('Informe o banco e o apelido do cartão.');
@@ -276,22 +276,38 @@ const gastos=(()=>{
     if(!d.pausados.length)delete d.pausados;
     salvarAlteracao('Cartão reativado');
   }
+  function opcaoEncerrar(c){
+    return c.fim===mes&&base().meses[mes]?.faturas[c.id]?nota('Este é o último mês do cartão.'):
+      btn('arquivar:'+c.id,'Parar de repetir cartão','g-remover');
+  }
   function arquivar(id){
-    const c=base().cartoes.find(x=>x.id===id);
-    if(Object.entries(base().meses).some(([m,x])=>m>=mes&&x.faturas[id])||base().fixos.some(x=>x.cartao===id&&(!x.fim||x.fim>=mes))){
-      $('gErro').textContent='Há faturas ou fixos vinculados neste mês ou depois. Remova as faturas e transfira os fixos antes de retirar o cartão, ou escolha outro mês.';return;
+    const c=ver().cartoes.find(x=>x.id===id);
+    const ultima=Object.keys(base().meses).filter(m=>base().meses[m].faturas[id]).sort().pop();
+    const futuro=ultima>mes;
+    const ultimo=futuro?ultima:mes;
+    const proximoMes=M.deslocar(ultimo,1);
+    const quando=m=>titulo(m).toLowerCase();
+    if(futuro&&ultimo===c.fim){
+      painel('Cartão já encerrado',nota('A última fatura salva é de '+quando(ultimo)+'. O cartão já deixa de aparecer em '+quando(proximoMes)+'.'));
+      return;
     }
-    confirmar('Retirar '+esc(c.nome)+' de '+titulo(mes).toLowerCase()+' em diante? Os meses anteriores serão preservados.','Retirar cartão',()=>{
-      if(mes===c.inicio)base().cartoes=base().cartoes.filter(x=>x!==c);
-      else c.fim=M.deslocar(mes,-1);
-      for(const [m,d] of Object.entries(base().meses)){
-        if(m>=mes&&d.pausados){
-          d.pausados=d.pausados.filter(chave=>chave!==id);
-          if(!d.pausados.length)delete d.pausados;
-        }
-      }
-      filtroId='';salvarAlteracao('Cartão retirado');
-    });
+    const escolherMes=!c.fatura&&!futuro&&c.fim!==mes;
+    const aPartir=c.fim===mes?mes:proximoMes;
+    painel('Parar de repetir cartão',
+      nota(esc(label(c))+' · '+esc(c.nome))+
+      (futuro?nota('Há faturas salvas até '+quando(ultimo)+'. Vamos manter esse histórico.'):'')+
+      (escolherMes?`<div class="f"><label for="gRetirar">Remover a partir de</label><select id="gRetirar">
+        <option value="${proximoMes}">${titulo(proximoMes)} (próximo mês)</option>
+        <option value="${mes}">${titulo(mes)} (este mês)</option></select></div>`:
+        nota('O cartão deixará de aparecer a partir de '+quando(aPartir)+'.'))+
+      nota('As faturas anteriores ficam no histórico.')+
+      (base().fixos.some(f=>f.cartao===id&&(!f.fim||f.fim>=(escolherMes?mes:aPartir)))?
+        nota('A partir da remoção, os gastos fixos vinculados continuam em “Fora dos cartões”.'):'')+
+      btn('fechar','Cancelar','g-link g-centro'),'Confirmar remoção',()=>{
+        const inicio=escolherMes?$('gRetirar').value:aPartir;
+        M.encerrarCartao(base(),id,M.deslocar(inicio,-1),novoId);
+        filtroId='';salvarAlteracao('Cartão removido a partir de '+quando(inicio));
+      });
   }
   function fixo(id,cartaoId,voltar){
     const a=ver(),f=a.fixos.find(x=>x.id===id);
@@ -334,14 +350,14 @@ const gastos=(()=>{
         cab('Fixos vinculados','vincular:'+id,'Fixo')+listaFixos(c.vinculados)+
         (c.vinculados.length?nota('Esses fixos já estão incluídos no total da fatura.'):'')+
         btn('editarFatura:'+id,'Editar fatura','cta')+
-        btn('apagarFatura:'+id,'Remover fatura','g-remover'));return;
+        btn('apagarFatura:'+id,'Remover fatura','g-remover')+opcaoEncerrar(c));return;
     }
     painel(f?'Editar fatura':'Registrar fatura',info+
       campo('gFatura','Valor fechado da fatura (R$)',entrada(f?.valor),'0,00')+
       `<div class="f2">${campo('gCambio','Dólar em reais',f?.dolar?num(f.dolar):'','Opcional')}${campo('gPontos','Pontos por US$',num(f?.taxa??c.taxa),'0')}</div><div id="gSim"></div>`+
       nota('Use o valor inteiro, incluindo os fixos. Se o cartão não teve gastos, informe zero. A cotação usada pelo banco permite estimar os pontos.')+
       btn('vincular:'+id,ico('mais',16)+' Vincular gasto fixo','g-link')+
-      (f?'':btn('pausar:'+id,ico('repetir',16)+' Pular só este mês','g-link g-centro')),
+      (f?'':btn('pausar:'+id,ico('repetir',16)+' Pular só este mês','g-link g-centro')+opcaoEncerrar(c)),
       'Salvar fatura',()=>{
         const nova=ler();
         dadosMes().faturas[id]=nova;salvarAlteracao('Fatura salva');fatura(id);
@@ -397,8 +413,8 @@ const gastos=(()=>{
   }
   function novo(){
     painel('Novo lançamento',
-      linha('escolher','recibo','Fatura fechada','Informar ou corrigir o valor do mês')+
-      linha('cartao','cartao','Cartão de crédito','Banco, apelido e pontos por dólar')+
+      linha('escolher','recibo','Preencher fatura','Usar um cartão já cadastrado')+
+      linha('cartao','cartao','Cadastrar novo cartão','Banco, apelido e pontos por dólar')+
       linha('fixo','repetir','Gasto fixo','No cartão ou fora dos cartões')+
       linha('renda','dinheiro','Renda e gastos avulsos',titulo(mes)));
   }

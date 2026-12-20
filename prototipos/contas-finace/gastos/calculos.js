@@ -61,7 +61,8 @@ const FinaceGastos = (() => {
       const vinculados=fixos.filter(x=>x.cartao===c.id);
       const fixo=soma(vinculados,x=>x.valor);
       const resto=fatura?fatura.valor-fixo:null;
-      return {...c,fatura,vinculados,fixo,resto,pontos:pontos(fatura)};
+      // O cadastro se repete. Só uma fatura informada, mesmo de valor zero, fecha o mês.
+      return {...c,fatura,valorFatura:fatura?.valor??0,vinculados,fixo,resto,pontos:pontos(fatura)};
     });
     const fechado=cartoes.filter(c=>c.fatura);
     const pendentes=cartoes.length-fechado.length;
@@ -92,5 +93,26 @@ const FinaceGastos = (() => {
     }
     if(novo)base.fixos.push({...novo,id:gerarId(),inicio:mes,fim:soMes?mes:anterior?.fim||null});
   }
-  return {vazio,soma,deslocar,ativo,pontos,saude,resumo,geral,alterarFixo,registro,aplicarRenda,rendaSeguinte};
+  function encerrarCartao(base,id,ultimo,gerarId){
+    const c=base.cartoes.find(x=>x.id===id);
+    if(!c||ultimo<deslocar(c.inicio,-1)||(c.fim&&ultimo>c.fim))throw Error('Confira o mês de encerramento.');
+    const posteriores=Object.entries(base.meses).filter(([m])=>m>ultimo);
+    if(posteriores.some(([,d])=>d.faturas[id]))throw Error('Há uma fatura salva depois desse mês.');
+    // Conservar o vínculo nas faturas antigas e manter a despesa nos meses seguintes.
+    const fixos=base.fixos.flatMap(f=>{
+      if(f.cartao!==id||(f.fim&&f.fim<=ultimo))return [f];
+      if(f.inicio>ultimo)return [{...f,cartao:null}];
+      return [{...f,fim:ultimo},{...f,id:gerarId(),inicio:deslocar(ultimo,1),cartao:null}];
+    });
+    if(fixos.length>5000)throw Error('Limite de gastos fixos atingido.');
+    base.fixos=fixos;
+    if(ultimo<c.inicio)base.cartoes=base.cartoes.filter(x=>x!==c);
+    else c.fim=ultimo;
+    for(const [,d] of posteriores){
+      if(!d.pausados?.includes(id))continue;
+      d.pausados=d.pausados.filter(chave=>chave!==id);
+      if(!d.pausados.length)delete d.pausados;
+    }
+  }
+  return {vazio,soma,deslocar,ativo,pontos,saude,resumo,geral,alterarFixo,registro,aplicarRenda,rendaSeguinte,encerrarCartao};
 })();
