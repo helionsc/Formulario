@@ -54,9 +54,18 @@ def validar_gastos(dados):
             exigir(c.get('fim') is None or (f.get('fim') and c['fim'] >= f['fim']))
 
     for m, d in dados['meses'].items():
-        campos(d, 'renda outros faturas')
+        campos(d, 'renda outros faturas pausados rendaSeguinte semRenda')
         exigir(mes(m) and (d['renda'] is None or dinheiro(d['renda'])) and dinheiro(d['outros']))
         exigir(isinstance(d['faturas'], dict))
+        if d.get('rendaSeguinte') is not None:
+            exigir(dinheiro(d['rendaSeguinte']))
+        if 'semRenda' in d:
+            exigir(d['semRenda'] is True and d['renda'] is None)
+        pausados = d.get('pausados', [])
+        exigir(isinstance(pausados, list) and len(pausados) <= len(cartoes))
+        exigir(len(set(pausados)) == len(pausados))
+        for chave in pausados:
+            exigir(ativo(cartoes[chave], m) and chave not in d['faturas'])
         for chave, f in d['faturas'].items():
             campos(f, 'valor taxa dolar')
             exigir(ativo(cartoes[chave], m) and dinheiro(f['valor']) and taxa(f['taxa']))

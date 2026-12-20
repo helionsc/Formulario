@@ -89,6 +89,12 @@ class PrototypeTests(unittest.TestCase):
                 cartao: {"valor": 100000, "taxa": 2.2, "dolar": 5}
             }}}
         }
+        gastos["meses"][mes]["rendaSeguinte"] = 500000
+        gastos["meses"]["2027-01"] = {"renda": None, "outros": 0, "faturas": {}, "pausados": [cartao]}
+        for campo, invalido in [("rendaSeguinte", False), ("rendaSeguinte", -1), ("pausados", [cartao]), ("pausados", [uid()])]:
+            ruim = copy.deepcopy(r)
+            ruim["prefs"]["gastos"]["meses"][mes][campo] = invalido
+            self.a.request(url, ruim, "PATCH", status=400)
         for campo, invalido in [("valor", -1), ("valor", True), ("valor", 0.03), ("cartao", uid()), ("inicio", "2026-99")]:
             ruim = copy.deepcopy(r)
             ruim["prefs"]["gastos"]["fixos"][0][campo] = invalido

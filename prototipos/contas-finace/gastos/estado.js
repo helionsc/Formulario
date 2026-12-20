@@ -33,8 +33,14 @@ function validarGastos(raw){
     }
   }
   for(const [m,d] of Object.entries(raw.meses)){
-    campos(d,['renda','outros','faturas']);
+    campos(d,['renda','outros','faturas','pausados','rendaSeguinte','semRenda']);
     exigir(mes(m)&&(d.renda===null||dinheiro(d.renda))&&dinheiro(d.outros)&&objeto(d.faturas));
+    if(d.rendaSeguinte!==undefined)exigir(d.rendaSeguinte===null||dinheiro(d.rendaSeguinte));
+    if(d.semRenda!==undefined)exigir(d.semRenda===true&&d.renda===null);
+    if(d.pausados!==undefined){
+      exigir(Array.isArray(d.pausados)&&d.pausados.length<=cartoes.size&&new Set(d.pausados).size===d.pausados.length);
+      for(const id of d.pausados)exigir(cartoes.has(id)&&FinaceGastos.ativo(cartoes.get(id),m)&&!d.faturas[id]);
+    }
     for(const [id,f] of Object.entries(d.faturas)){
       campos(f,['valor','taxa','dolar']);
       exigir(cartoes.has(id)&&FinaceGastos.ativo(cartoes.get(id),m)&&dinheiro(f.valor)&&taxa(f.taxa));

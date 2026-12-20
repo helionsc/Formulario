@@ -66,15 +66,52 @@ try{
     await a.run('importar(file)');
     assert.equal(a.run('JSON.stringify(estadoLocal())'),antes);
   });
-  await test('A carteira anterior permanece em aplicativos sem suporte a Gastos',()=>{
+  await test('Gastos abre na web, no Android 1.1 e no iOS com a integração da 1.0.4',()=>{
     const js=fs.readFileSync(path.join(root,'web/conta.js'),'utf8');
-    const logica=js.slice(js.indexOf('const appApple='),js.indexOf('const tutorialPages='));
+    const logica=js.slice(js.indexOf('const integracaoIOS='),js.indexOf('const tutorialPages='));
     const usaGastos=(window,userAgent='')=>vm.runInNewContext(logica+'mostrarGastos',{window,navigator:{userAgent}});
     const ios={webkit:{messageHandlers:{finaceExport:{}}}};
     assert.equal(usaGastos(ios),false);
     assert.equal(usaGastos({...ios,finaceGastosIOS:true}),true);
+    assert.equal(usaGastos({webkit:{messageHandlers:{finaceExport:{},finaceLoading:{},finaceSettings:{},finaceIcon:{}}}}),true);
     assert.equal(usaGastos({}),true);
     assert.equal(usaGastos({},'Android; wv)'),false);
+    assert.equal(usaGastos({},'Android; wv) FinaceAndroid/1.1.0'),true);
+  });
+  await test('Renda repetida respeita exceções, datas e valores manuais',()=>{
+    const M=setup().run('FinaceGastos'),base=M.vazio();
+    const renda=m=>M.resumo(base,m).renda;
+    M.registro(base,'2026-11').renda=0;
+    M.registro(base,'2027-02').renda=650000;
+    M.registro(base,'2026-10').outros=10000;
+    M.aplicarRenda(base,'2026-12',500000,'ambos','2026-10');
+    assert.equal(renda('2026-09'),null);
+    assert.equal(renda('2026-10'),500000);
+    assert.equal(base.meses['2026-10'].outros,10000);
+    assert.equal(renda('2026-11'),0);
+    assert.equal(renda('2027-01'),500000);
+    assert.equal(renda('2027-02'),650000);
+    M.aplicarRenda(base,'2027-03',450000,'mes');
+    assert.equal(renda('2027-04'),500000);
+    M.aplicarRenda(base,'2027-04',500000,'parar');
+    assert.equal(renda('2027-05'),null);
+  });
+  await test('Pausa do cartão vale por um mês, sem duplicar ou perder o fixo',()=>{
+    const M=setup().run('FinaceGastos'),base=M.vazio();
+    base.cartoes.push({id:idA,inicio:'2026-11'});
+    base.fixos.push({cartao:idA,valor:6700,inicio:'2026-11'});
+    M.registro(base,'2026-12').pausados=[idA];
+    const pausa=M.resumo(base,'2026-12');
+    assert.equal(pausa.cartoes.length,0);
+    assert.equal(pausa.pendentes,0);
+    assert.equal(pausa.total,6700);
+    assert.equal(pausa.fora,6700);
+    for(const mes of ['2026-11','2027-01']){
+      const normal=M.resumo(base,mes);
+      assert.equal(normal.cartoes[0].fixo,6700);
+      assert.equal(normal.total,6700);
+      assert.equal(normal.fora,0);
+    }
   });
   await test('Cache de contas e carteiras diferentes usa espaços separados',()=>{
     const script=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)][0][1];

@@ -109,6 +109,13 @@ body:has(#gModal[open]){overflow:hidden}
 .gs .f{min-width:0;margin:10px 0 14px}
 .gs .f label{display:block;font-weight:580;color:var(--ink-2);margin-bottom:6px;font-size:13px;letter-spacing:-.01em;text-transform:none}
 .gs .f input,.gs .f select{min-height:49px;font-size:16px;font-family:inherit}
+.gs .g-repeticao{background:var(--surface-2);padding:13px 14px;border-radius:18px}
+.gs .g-repeticao>label{display:flex;align-items:center;gap:7px;color:var(--ink)}
+.gs .g-repeticao :is(input,select){width:100%;min-width:0;background-color:var(--surface);box-sizing:border-box}
+.gs .g-repeticao .g-nota{margin:8px 0 0}
+#gIntervalo{margin-top:12px}
+.gs [data-g^="retomar:"]{max-width:100%;overflow-wrap:anywhere;min-height:44px}
+.gs [data-g^="pausar:"]{border-radius:15px;background:var(--surface-2);width:100%;min-height:44px}
 .gs .g-bancos{margin:-7px 0 16px;gap:2px}
 .g-bancos button{min-width:40px;min-height:44px}
 .g-erro:not(:empty){margin:8px 0 16px;color:#ab283d;font-size:13px}

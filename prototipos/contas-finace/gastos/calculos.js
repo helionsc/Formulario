@@ -15,11 +15,48 @@ const FinaceGastos = (() => {
     const nivel=saldo<0?0:pct==null?null:pct<10?1:pct<20?2:pct<35?3:4;
     return {saldo,pct,nivel};
   }
+  function registro(base,mes){
+    return base.meses[mes]??={renda:null,outros:0,faturas:{}};
+  }
+  // A última instrução vale para os meses seguintes até o próximo reajuste ou encerramento.
+  function rendaSeguinte(base,mes){
+    let origem='';
+    for(const m of Object.keys(base.meses)){
+      if(m<=mes && m>origem && base.meses[m].rendaSeguinte!==undefined)origem=m;
+    }
+    return base.meses[origem]?.rendaSeguinte??null;
+  }
+  function rendaEm(base,mes){
+    const d=base.meses[mes];
+    if(d?.semRenda)return null;
+    return d?.renda??rendaSeguinte(base,deslocar(mes,-1));
+  }
+  function aplicarRenda(base,mes,valor,modo,desde){
+    const anteriores=modo==='antes'||modo==='ambos';
+    const proximos=modo==='depois'||modo==='ambos';
+    if((anteriores||proximos)&&valor===null)throw Error('Informe a renda que deseja repetir.');
+    if(anteriores&&(!/^20\d\d-(0[1-9]|1[0-2])$/.test(desde)||desde>=mes))
+      throw Error('Escolha um mês anterior ao mês selecionado.');
+    const d=registro(base,mes);
+    d.renda=valor;
+    if(valor===null&&rendaSeguinte(base,deslocar(mes,-1))!==null)d.semRenda=true;
+    else delete d.semRenda;
+    if(proximos)d.rendaSeguinte=valor;
+    if(modo==='parar')d.rendaSeguinte=null;
+    if(anteriores){
+      for(let m=desde;m<mes;m=deslocar(m,1)){
+        if(rendaEm(base,m)===null&&!base.meses[m]?.semRenda)registro(base,m).renda=valor;
+      }
+    }
+  }
   function resumo(base,mes){
-    const {renda=null,outros=0,faturas={}}=base.meses[mes]||{};
-    const fixos=base.fixos.filter(x=>ativo(x,mes));
+    const {outros=0,faturas={},pausados=[]}=base.meses[mes]||{};
+    const renda=rendaEm(base,mes);
+    // Uma pausa altera só a forma de pagamento prevista neste mês.
+    const fixos=base.fixos.filter(x=>ativo(x,mes)).map(x=>
+      pausados.includes(x.cartao)?{...x,cartao:null,pausado:true}:x);
     const fora=soma(fixos.filter(x=>!x.cartao),x=>x.valor);
-    const cartoes=base.cartoes.filter(c=>ativo(c,mes)).map(c=>{
+    const cartoes=base.cartoes.filter(c=>ativo(c,mes)&&!pausados.includes(c.id)).map(c=>{
       const fatura=faturas[c.id]||null;
       const vinculados=fixos.filter(x=>x.cartao===c.id);
       const fixo=soma(vinculados,x=>x.valor);
@@ -55,5 +92,5 @@ const FinaceGastos = (() => {
     }
     if(novo)base.fixos.push({...novo,id:gerarId(),inicio:mes,fim:soMes?mes:anterior?.fim||null});
   }
-  return {vazio,soma,deslocar,ativo,pontos,saude,resumo,geral,alterarFixo};
+  return {vazio,soma,deslocar,ativo,pontos,saude,resumo,geral,alterarFixo,registro,aplicarRenda,rendaSeguinte};
 })();

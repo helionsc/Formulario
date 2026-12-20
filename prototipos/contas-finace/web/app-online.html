@@ -1416,6 +1416,13 @@ body:has(#gModal[open]){overflow:hidden}
 .gs .f{min-width:0;margin:10px 0 14px}
 .gs .f label{display:block;font-weight:580;color:var(--ink-2);margin-bottom:6px;font-size:13px;letter-spacing:-.01em;text-transform:none}
 .gs .f input,.gs .f select{min-height:49px;font-size:16px;font-family:inherit}
+.gs .g-repeticao{background:var(--surface-2);padding:13px 14px;border-radius:18px}
+.gs .g-repeticao>label{display:flex;align-items:center;gap:7px;color:var(--ink)}
+.gs .g-repeticao :is(input,select){width:100%;min-width:0;background-color:var(--surface);box-sizing:border-box}
+.gs .g-repeticao .g-nota{margin:8px 0 0}
+#gIntervalo{margin-top:12px}
+.gs [data-g^="retomar:"]{max-width:100%;overflow-wrap:anywhere;min-height:44px}
+.gs [data-g^="pausar:"]{border-radius:15px;background:var(--surface-2);width:100%;min-height:44px}
 .gs .g-bancos{margin:-7px 0 16px;gap:2px}
 .g-bancos button{min-width:40px;min-height:44px}
 .g-erro:not(:empty){margin:8px 0 16px;color:#ab283d;font-size:13px}
@@ -1498,6 +1505,20 @@ html[data-nivel] :is(#segHist,#segFut).com-indicador .chip{
   }
   .gs :is(.g-health,.g-item,.g-grande):active,.diario-row:active,.grp-row:active{scale:.985;transition-duration:80ms}
   .gs .g-item>svg,.g-health .g-principal>svg{transition:translate .19s var(--deslizar)}
+  .gs :is(.g-link,.g-periodo button,.g-bancos button,.cta,.g-remover){
+    transition:scale .32s cubic-bezier(.2,1.6,.35,1),background-color .18s,opacity .16s
+  }
+  .gs :is(.g-link,.g-periodo button,.g-bancos button,.cta,.g-remover):active{
+    scale:.94;transition-duration:65ms
+  }
+  .gs :is(.g-link,.g-periodo button,.g-titulo button) svg{
+    transition:rotate .29s var(--encaixe),scale .29s var(--encaixe)
+  }
+  .gs :is(.g-link,.g-titulo button):active svg{rotate:18deg;scale:1.14}
+  .gs .g-periodo button:active svg{scale:1.22}
+  @media(hover:hover){
+    .gs :is(.g-bancos button,.g-link,.cta):hover:not(:active){scale:1.025}
+  }
   .gs .g-item:active>svg,.g-health:active .g-principal>svg{translate:2px 0}
   .gs .g-spans button,.chips.com-indicador .chip{transition:color .16s linear}
   #gModal[open]{animation:none}
@@ -3700,11 +3721,48 @@ const FinaceGastos = (() => {
     const nivel=saldo<0?0:pct==null?null:pct<10?1:pct<20?2:pct<35?3:4;
     return {saldo,pct,nivel};
   }
+  function registro(base,mes){
+    return base.meses[mes]??={renda:null,outros:0,faturas:{}};
+  }
+  // A última instrução vale para os meses seguintes até o próximo reajuste ou encerramento.
+  function rendaSeguinte(base,mes){
+    let origem='';
+    for(const m of Object.keys(base.meses)){
+      if(m<=mes && m>origem && base.meses[m].rendaSeguinte!==undefined)origem=m;
+    }
+    return base.meses[origem]?.rendaSeguinte??null;
+  }
+  function rendaEm(base,mes){
+    const d=base.meses[mes];
+    if(d?.semRenda)return null;
+    return d?.renda??rendaSeguinte(base,deslocar(mes,-1));
+  }
+  function aplicarRenda(base,mes,valor,modo,desde){
+    const anteriores=modo==='antes'||modo==='ambos';
+    const proximos=modo==='depois'||modo==='ambos';
+    if((anteriores||proximos)&&valor===null)throw Error('Informe a renda que deseja repetir.');
+    if(anteriores&&(!/^20\d\d-(0[1-9]|1[0-2])$/.test(desde)||desde>=mes))
+      throw Error('Escolha um mês anterior ao mês selecionado.');
+    const d=registro(base,mes);
+    d.renda=valor;
+    if(valor===null&&rendaSeguinte(base,deslocar(mes,-1))!==null)d.semRenda=true;
+    else delete d.semRenda;
+    if(proximos)d.rendaSeguinte=valor;
+    if(modo==='parar')d.rendaSeguinte=null;
+    if(anteriores){
+      for(let m=desde;m<mes;m=deslocar(m,1)){
+        if(rendaEm(base,m)===null&&!base.meses[m]?.semRenda)registro(base,m).renda=valor;
+      }
+    }
+  }
   function resumo(base,mes){
-    const {renda=null,outros=0,faturas={}}=base.meses[mes]||{};
-    const fixos=base.fixos.filter(x=>ativo(x,mes));
+    const {outros=0,faturas={},pausados=[]}=base.meses[mes]||{};
+    const renda=rendaEm(base,mes);
+    // Uma pausa altera só a forma de pagamento prevista neste mês.
+    const fixos=base.fixos.filter(x=>ativo(x,mes)).map(x=>
+      pausados.includes(x.cartao)?{...x,cartao:null,pausado:true}:x);
     const fora=soma(fixos.filter(x=>!x.cartao),x=>x.valor);
-    const cartoes=base.cartoes.filter(c=>ativo(c,mes)).map(c=>{
+    const cartoes=base.cartoes.filter(c=>ativo(c,mes)&&!pausados.includes(c.id)).map(c=>{
       const fatura=faturas[c.id]||null;
       const vinculados=fixos.filter(x=>x.cartao===c.id);
       const fixo=soma(vinculados,x=>x.valor);
@@ -3740,7 +3798,7 @@ const FinaceGastos = (() => {
     }
     if(novo)base.fixos.push({...novo,id:gerarId(),inicio:mes,fim:soMes?mes:anterior?.fim||null});
   }
-  return {vazio,soma,deslocar,ativo,pontos,saude,resumo,geral,alterarFixo};
+  return {vazio,soma,deslocar,ativo,pontos,saude,resumo,geral,alterarFixo,registro,aplicarRenda,rendaSeguinte};
 })();
 
 let GASTOS=FinaceGastos.vazio();
@@ -3778,8 +3836,14 @@ function validarGastos(raw){
     }
   }
   for(const [m,d] of Object.entries(raw.meses)){
-    campos(d,['renda','outros','faturas']);
+    campos(d,['renda','outros','faturas','pausados','rendaSeguinte','semRenda']);
     exigir(mes(m)&&(d.renda===null||dinheiro(d.renda))&&dinheiro(d.outros)&&objeto(d.faturas));
+    if(d.rendaSeguinte!==undefined)exigir(d.rendaSeguinte===null||dinheiro(d.rendaSeguinte));
+    if(d.semRenda!==undefined)exigir(d.semRenda===true&&d.renda===null);
+    if(d.pausados!==undefined){
+      exigir(Array.isArray(d.pausados)&&d.pausados.length<=cartoes.size&&new Set(d.pausados).size===d.pausados.length);
+      for(const id of d.pausados)exigir(cartoes.has(id)&&FinaceGastos.ativo(cartoes.get(id),m)&&!d.faturas[id]);
+    }
     for(const [id,f] of Object.entries(d.faturas)){
       campos(f,['valor','taxa','dolar']);
       exigir(cartoes.has(id)&&FinaceGastos.ativo(cartoes.get(id),m)&&dinheiro(f.valor)&&taxa(f.taxa));
@@ -4476,6 +4540,8 @@ const gastos=(()=>{
       `<div class="g-total"><span>${a.pendentes?'Fechadas ('+(a.cartoes.length-a.pendentes)+'/'+a.cartoes.length+')':'Total das faturas'}</span><span class="hideable">${ico('estrela',13)} ${totalPts(a)}</span><b class="money">${din(a.faturado)}</b></div>`:
       `<div class="g-vazio">${ico('cartao',32)}<b>Nenhum cartão neste mês</b>${nota('Cadastre um cartão para registrar a fatura fechada e estimar seus pontos.')}${btn('cartao','Adicionar cartão','cta')}</div>`}</div>
       ${anteriores()}
+      ${base().cartoes.filter(c=>base().meses[mes]?.pausados?.includes(c.id)).map(c=>
+        btn('retomar:'+c.id,ico('repetir',16)+' Reativar '+esc(label(c))+' · '+esc(c.nome),'g-link g-centro')).join('')}
       ${cab('Fora dos cartões')}
       <div class="g-bloco">${linha('aba:fixos','repetir','Gastos fixos','Débito, Pix ou boleto',din(a.fora))}
       ${linha('renda','recibo','Outros gastos','Sem cartões ou fixos',din(a.outros))}</div>
@@ -4495,7 +4561,7 @@ const gastos=(()=>{
     return btn(acao,`<span class="g-ico">${ico(icone,20)}</span><span class="g-esq"><b>${t}</b><small>${sub}</small></span>${valor?'<b class="money">'+valor+'</b>':''}${proximo}`,'g-item');
   }
   function listaFixos(lista){
-    return lista.map(f=>linha('fixo:'+f.id,'repetir',esc(f.nome),f.fim===mes?'Só até este mês':'Mensal',din(f.valor))).join('');
+    return lista.map(f=>linha('fixo:'+f.id,'repetir',esc(f.nome),f.pausado?'Cartão pausado':f.fim===mes?'Só até este mês':'Mensal',din(f.valor))).join('');
   }
   function fixos(a){
     const nosCartoes=M.soma(a.cartoes,c=>c.fixo);
@@ -4570,19 +4636,51 @@ const gastos=(()=>{
   }
   const cent=(id,opcional=false)=>{const v=numero(id,2,opcional);return v===null?null:Math.round(v*100)};
   const entrada=n=>n==null?'':fmtC(n/100);
-  const dadosMes=()=>base().meses[mes]??={faturas:{},outros:0,renda:null};
+  const dadosMes=()=>M.registro(base(),mes);
   function renda(){
     const a=ver();
+    const padrao=M.rendaSeguinte(base(),mes);
+    const anterior=M.deslocar(mes,-1);
     painel('Renda e gastos avulsos',nota(titulo(mes))+
       campo('gRenda','Renda líquida (R$)',entrada(a.renda),'Ex. 5.000,00')+
+      `<div class="f g-repeticao">
+        <label for="gRepetir">${ico('repetir',16)} Repetir renda</label>
+        <select id="gRepetir">
+          <option value="mes">Só este mês</option>
+          <option value="depois">Este mês e os próximos</option>
+          ${mes>'2000-01'?'<option value="antes">Este mês e os anteriores</option><option value="ambos">Anteriores e próximos</option>':''}
+          ${padrao!==null?'<option value="parar">Parar após este mês</option>':''}
+        </select>
+        <div id="gIntervalo" hidden>
+          <label for="gDesde">Repetir desde</label>
+          <input id="gDesde" type="month" min="2000-01" max="${anterior}" value="${anterior}" disabled>
+        </div>
+        <p id="gComoRepete" class="g-nota" aria-live="polite"></p>
+      </div>`+
       campo('gOutros','Outros gastos fora dos cartões (R$)',a.outros?entrada(a.outros):'','0,00')+
       nota('Inclua só despesas avulsas, como Pix ou dinheiro. Deixe de fora faturas, gastos fixos já cadastrados e aportes.')+
       detalhe('Fixos fora dos cartões',din(a.fora))+detalhe('Faturas fechadas',din(a.faturado))+
       (a.previsto?detalhe('Fixos de faturas pendentes',din(a.previsto)):''),
       'Salvar mês',()=>{
         const renda=cent('gRenda',true),outros=cent('gOutros',true)||0;
-        Object.assign(dadosMes(),{renda,outros});salvarAlteracao('Mês atualizado');
+        const modo=$('gRepetir').value;
+        if(modo!=='mes'||renda!==a.renda)M.aplicarRenda(base(),mes,renda,modo,$('gDesde').value);
+        dadosMes().outros=outros;
+        salvarAlteracao('Mês atualizado');
       });
+    const escopo=$('gRepetir');
+    escopo.onchange=()=>{
+      const modo=escopo.value;
+      const retroativo=modo==='antes'||modo==='ambos';
+      $('gIntervalo').hidden=!retroativo;
+      $('gDesde').disabled=!retroativo;
+      $('gComoRepete').textContent=modo==='mes'?
+        (padrao===null?'Os gastos avulsos valem só para este mês.':'A renda padrão dos próximos meses continua em '+din(padrao)+'.'):
+        modo==='parar'?'A repetição termina aqui. Rendas já lançadas serão mantidas.':
+        'Só a renda se repete. Valores preenchidos manualmente em outros meses serão mantidos.';
+      if(retroativo)movimento.entrar($('gIntervalo'));
+    };
+    escopo.onchange();
   }
   function cartao(id){
     const c=base().cartoes.find(c=>c.id===id);
@@ -4591,10 +4689,12 @@ const gastos=(()=>{
       campo('gBanco','Banco',c?.banco,'Escolha ou digite o banco',false,'list="gBancos"')+
       `<datalist id="gBancos">${opcoes.map(b=>`<option value="${esc(b.n)}"></option>`).join('')}</datalist>
       <div class="g-bancos">${['Santander','Itaú Unibanco','Nubank','Banco Inter','Banco do Brasil','C6 Bank'].map(n=>btn('banco:'+n,marcaBanco(n),'',n)).join('')}</div>`+
-      campo('gNome','Nome ou apelido',c?.nome,'Ex. Unique')+
+      campo('gNome','Nome ou apelido',c?.nome,'Ex. Unique',false,'type="text" inputmode="text" autocapitalize="words"')+
       campo('gTaxa','Pontos por dólar (US$)',c?num(c.taxa):'','0')+
       nota(c?'A taxa padrão vale para novas faturas. Cada fatura fechada mantém sua própria pontuação.':'Use apenas um apelido, sem números do cartão. Use zero se o cartão não pontua. O cadastro começa em '+titulo(mes).toLowerCase()+'.')+
-      (c?btn('arquivar:'+id,'Retirar cartão a partir deste mês','g-remover'):''),
+      nota('O cartão aparece todo mês. Cada fatura é lançada separadamente.')+
+      (c?btn('pausar:'+id,'Pular só este mês','g-link g-centro')+
+        btn('arquivar:'+id,'Retirar cartão a partir deste mês','g-remover'):''),
       c?'Salvar cartão':'Cadastrar cartão',()=>{
         const banco=texto('gBanco'),nome=texto('gNome'),taxa=numero('gTaxa',4,true)||0;
         if(!banco||!nome)throw Error('Informe o banco e o apelido do cartão.');
@@ -4607,6 +4707,26 @@ const gastos=(()=>{
         aba='resumo';salvarAlteracao(c?'Cartão atualizado':'Cartão cadastrado');
       });
   }
+  function pausar(id){
+    const c=ver().cartoes.find(x=>x.id===id);
+    if(c.fatura){
+      $('gErro').textContent='Já existe uma fatura fechada. Remova a fatura antes de pular este mês.';
+      $('gErro').scrollIntoView({block:'nearest'});
+      return;
+    }
+    const aviso=c.fixo?' Os fixos de '+din(c.fixo)+' continuam no total como gastos fora dos cartões neste mês.':'';
+    confirmar('Pular '+esc(c.nome)+' em '+titulo(mes).toLowerCase()+'? A pausa vale apenas para este mês.'+aviso,'Pular mês',()=>{
+      const d=dadosMes();
+      d.pausados=[...(d.pausados||[]),id];
+      salvarAlteracao('Cartão pausado neste mês');
+    });
+  }
+  function retomar(id){
+    const d=dadosMes();
+    d.pausados=d.pausados.filter(chave=>chave!==id);
+    if(!d.pausados.length)delete d.pausados;
+    salvarAlteracao('Cartão reativado');
+  }
   function arquivar(id){
     const c=base().cartoes.find(x=>x.id===id);
     if(Object.entries(base().meses).some(([m,x])=>m>=mes&&x.faturas[id])||base().fixos.some(x=>x.cartao===id&&(!x.fim||x.fim>=mes))){
@@ -4615,6 +4735,12 @@ const gastos=(()=>{
     confirmar('Retirar '+esc(c.nome)+' de '+titulo(mes).toLowerCase()+' em diante? Os meses anteriores serão preservados.','Retirar cartão',()=>{
       if(mes===c.inicio)base().cartoes=base().cartoes.filter(x=>x!==c);
       else c.fim=M.deslocar(mes,-1);
+      for(const [m,d] of Object.entries(base().meses)){
+        if(m>=mes&&d.pausados){
+          d.pausados=d.pausados.filter(chave=>chave!==id);
+          if(!d.pausados.length)delete d.pausados;
+        }
+      }
       filtroId='';salvarAlteracao('Cartão retirado');
     });
   }
@@ -4638,6 +4764,7 @@ const gastos=(()=>{
         base().fixos=copia.fixos;
         salvarAlteracao('Gasto fixo salvo');voltar?.();
       });
+    if(f?.pausado)$('gEscopo').value='um';
     if(voltar){
       modal.querySelector('[data-g="fechar"]').onclick=e=>{e.stopPropagation();voltar()};
       modal.oncancel=e=>{e.preventDefault();voltar()};
@@ -4664,7 +4791,8 @@ const gastos=(()=>{
       campo('gFatura','Valor fechado da fatura (R$)',entrada(f?.valor),'0,00')+
       `<div class="f2">${campo('gCambio','Dólar em reais',f?.dolar?num(f.dolar):'','Opcional')}${campo('gPontos','Pontos por US$',num(f?.taxa??c.taxa),'0')}</div><div id="gSim"></div>`+
       nota('Use o valor inteiro, incluindo os fixos. Se o cartão não teve gastos, informe zero. A cotação usada pelo banco permite estimar os pontos.')+
-      btn('vincular:'+id,ico('mais',16)+' Vincular gasto fixo','g-link'),
+      btn('vincular:'+id,ico('mais',16)+' Vincular gasto fixo','g-link')+
+      (f?'':btn('pausar:'+id,ico('repetir',16)+' Pular só este mês','g-link g-centro')),
       'Salvar fatura',()=>{
         const nova=ler();
         dadosMes().faturas[id]=nova;salvarAlteracao('Fatura salva');fatura(id);
@@ -4751,11 +4879,13 @@ const gastos=(()=>{
       case 'ano':ano=Math.max(2000,Math.min(2099,ano+Number(id)));calendario();break;
       case 'mes':if(!modal.open)aba='resumo';navegar(id);break;
       case 'periodo':if(periodo!==Number(id)){periodo=Number(id);atualizar();movimento.conteudo(false)}break;
-      case 'banco':$('gBanco').value=id;break;
+      case 'banco':$('gBanco').value=id;movimento.entrar($('gBanco'),0,3);break;
       case 'total':total();break;
       case 'renda':renda();break;
       case 'saude':saude();break;
       case 'cartao':cartao(id);break;
+      case 'pausar':pausar(id);break;
+      case 'retomar':retomar(id);break;
       case 'arquivar':arquivar(id);break;
       case 'fixo':fixo(id);break;
       case 'anteriores':painel('Cartões cadastrados',base().cartoes.filter(c=>c.inicio>mes).map(c=>linha('ativar:'+c.id,'cartao',esc(label(c))+' · '+esc(c.nome),'Desde '+titulo(c.inicio))).join(''));break;
@@ -4810,6 +4940,13 @@ const movimento=(()=>{
     return a;
   }
   preferencia.addEventListener('change',respeitarPreferencia);
+  // Resposta curta para toques rápidos, inclusive quando a aba redesenha seus controles.
+  document.addEventListener('click',e=>{
+    const alvo=e.target.closest('.gs button,.modes button,.chips button');
+    if(!alvo)return;
+    const icone=alvo.querySelector('.marca-banco,.g-ico,svg');
+    if(icone)animar(icone,[{scale:'.9'},{scale:'1.09',offset:.46},{scale:'1'}],260);
+  },true);
   const nav=document.querySelector('nav'),ind=$('navInd'),hero=document.querySelector('.hero');
   const botoes=[...nav.querySelectorAll('.tab')];
   let anterior,novoAberto=false;

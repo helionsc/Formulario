@@ -56,11 +56,11 @@ function configureAccess(){
 let loadingDelay=null,loadingExit=null;
 let offerTutorial=false,tutorialStep=0;
 
-// O app iOS habilita a nova interface a partir da versão que inclui Gastos.
-// O navegador comum (incluindo Safari) usa a carteira web atualizada.
-const appApple=!!window.webkit?.messageHandlers?.finaceExport;
-const appAndroid=/; wv\)/.test(navigator.userAgent);
-const mostrarGastos=(!appApple&&!appAndroid)||window.finaceGastosIOS===true;
+// A carteira online também funciona no iOS com a integração da versão 1.0.4.
+const integracaoIOS=window.webkit?.messageHandlers;
+const androidAnterior=/; wv\)/.test(navigator.userAgent)&&!navigator.userAgent.includes('FinaceAndroid/');
+const mostrarGastos=!androidAnterior&&(!integracaoIOS?.finaceExport||window.finaceGastosIOS===true||
+  !!(integracaoIOS.finaceLoading&&integracaoIOS.finaceSettings&&integracaoIOS.finaceIcon));
 const tutorialPages=[
   ['Comece pela carteira', 'Na aba Carteira, veja o saldo líquido estimado, os rendimentos diários e quanto falta para a próxima meta de patrimônio.'],
   ['Cadastre uma aplicação', 'Toque em Aplicar e informe o banco, o valor, a data e a taxa do investimento. Depois, abra a aplicação para registrar aportes e resgates.'],

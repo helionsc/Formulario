@@ -20,6 +20,13 @@ const movimento=(()=>{
     return a;
   }
   preferencia.addEventListener('change',respeitarPreferencia);
+  // Resposta curta para toques rápidos, inclusive quando a aba redesenha seus controles.
+  document.addEventListener('click',e=>{
+    const alvo=e.target.closest('.gs button,.modes button,.chips button');
+    if(!alvo)return;
+    const icone=alvo.querySelector('.marca-banco,.g-ico,svg');
+    if(icone)animar(icone,[{scale:'.9'},{scale:'1.09',offset:.46},{scale:'1'}],260);
+  },true);
   const nav=document.querySelector('nav'),ind=$('navInd'),hero=document.querySelector('.hero');
   const botoes=[...nav.querySelectorAll('.tab')];
   let anterior,novoAberto=false;

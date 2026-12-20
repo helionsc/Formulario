@@ -44,6 +44,20 @@ html[data-nivel] :is(#segHist,#segFut).com-indicador .chip{
   }
   .gs :is(.g-health,.g-item,.g-grande):active,.diario-row:active,.grp-row:active{scale:.985;transition-duration:80ms}
   .gs .g-item>svg,.g-health .g-principal>svg{transition:translate .19s var(--deslizar)}
+  .gs :is(.g-link,.g-periodo button,.g-bancos button,.cta,.g-remover){
+    transition:scale .32s cubic-bezier(.2,1.6,.35,1),background-color .18s,opacity .16s
+  }
+  .gs :is(.g-link,.g-periodo button,.g-bancos button,.cta,.g-remover):active{
+    scale:.94;transition-duration:65ms
+  }
+  .gs :is(.g-link,.g-periodo button,.g-titulo button) svg{
+    transition:rotate .29s var(--encaixe),scale .29s var(--encaixe)
+  }
+  .gs :is(.g-link,.g-titulo button):active svg{rotate:18deg;scale:1.14}
+  .gs .g-periodo button:active svg{scale:1.22}
+  @media(hover:hover){
+    .gs :is(.g-bancos button,.g-link,.cta):hover:not(:active){scale:1.025}
+  }
   .gs .g-item:active>svg,.g-health:active .g-principal>svg{translate:2px 0}
   .gs .g-spans button,.chips.com-indicador .chip{transition:color .16s linear}
   #gModal[open]{animation:none}
